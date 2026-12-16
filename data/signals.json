@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-10-25T09:18:12Z",
+  "updated": "2026-12-11T07:01:57Z",
   "sample": false,
   "period": "month",
   "overall": null,
@@ -1134,6 +1134,372 @@
       "model": "claude-sonnet-5-5",
       "run": "scheduled",
       "classified_at": "2026-10-25T09:18:12Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-10",
+      "status": "unclear",
+      "justification": "Federal Register volume is flat (31 vs 29). One race-framing item (\"Inaugurating the Era of Super Intelligence\") and a DeepSeek procurement ban point toward acceleration, but no binding safety rules appear. Hacker News stories are mostly off-topic or about proposals.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Division of Program Coordination, Planning, and Strategic Initiatives, Office of the Director Notice of Proposed Reorganization",
+          "url": "https://www.federalregister.gov/documents/2026/10/14/2026-20891/division-of-program-coordination-planning-and-strategic-initiatives-office-of-the-director-notice-of"
+        },
+        {
+          "title": "Notice of Order Regarding Exclusion and Removal of DeepSeek Products From Federal Civilian Executive Branch Information Technology Systems and Procurements",
+          "url": "https://www.federalregister.gov/documents/2026/10/20/2026-21447/notice-of-order-regarding-exclusion-and-removal-of-deepseek-products-from-federal-civilian-executive"
+        },
+        {
+          "title": "Notice of Public Meetings of the Michigan Advisory Committee to the U.S. Commission on Civil Rights",
+          "url": "https://www.federalregister.gov/documents/2026/10/23/2026-21710/notice-of-public-meetings-of-the-michigan-advisory-committee-to-the-us-commission-on-civil-rights"
+        },
+        {
+          "title": "Tell HN: GitHub refuses to remove cracked copies of my software after a month",
+          "url": "https://news.ycombinator.com/item?id=49982498"
+        },
+        {
+          "title": "Big Tech Oligarchs Have a Terrible Plan for Humanity",
+          "url": "https://news.ycombinator.com/item?id=50153403"
+        },
+        {
+          "title": "Meta Uses A.I. Data Centers to Avoid Billions in Federal Taxes",
+          "url": "https://news.ycombinator.com/item?id=49921118"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-11-10T20:42:51Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-10",
+      "status": "stabilizing",
+      "justification": "Unemployment fell to 4.1% in October from 4.4-4.5% a year earlier, weekly jobless claims dropped to 189,000, and payrolls kept growing. JOLTS layoffs eased to 1,641k in September, and the Hacker News stories shown are not about AI-driven layoffs.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "FRED: Initial jobless claims (weekly)",
+          "url": "https://fred.stlouisfed.org/series/ICSA"
+        },
+        {
+          "title": "FRED: JOLTS layoffs and discharges (thousands)",
+          "url": "https://fred.stlouisfed.org/series/JTSLDL"
+        },
+        {
+          "title": "FRED: Nonfarm payroll employment (thousands)",
+          "url": "https://fred.stlouisfed.org/series/PAYEMS"
+        },
+        {
+          "title": "LayerFS: A filesystem for AI coding agents",
+          "url": "https://news.ycombinator.com/item?id=50179857"
+        },
+        {
+          "title": "Cisco gives engineer unlimited AI tokens to rewrite legacy code",
+          "url": "https://news.ycombinator.com/item?id=50304122"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-11-10T20:42:55Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-10",
+      "status": "unclear",
+      "justification": "Epoch notable models fell from 20 to 6 and most compute figures are unknown, but Gemini 4 Carbon was released and arXiv cs.AI submissions rose about 8%. The Hacker News stories show attention rather than capability jumps, so the evidence is mixed.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-10",
+          "url": "https://arxiv.org/list/cs.AI/2026-10"
+        },
+        {
+          "title": "Krea 3 – An image model built for editing at scale",
+          "url": "https://news.ycombinator.com/item?id=50105648"
+        },
+        {
+          "title": "Show HN: Omnara – Open-source alternative to Claude Managed Agents",
+          "url": "https://news.ycombinator.com/item?id=50183892"
+        },
+        {
+          "title": "OpenShell – A safe, private runtime for fleets of autonomous AI agents",
+          "url": "https://news.ycombinator.com/item?id=50198675"
+        },
+        {
+          "title": "We ran AI agent swarms in Minecraft and Mindustry",
+          "url": "https://news.ycombinator.com/item?id=50296486"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-11-10T20:43:04Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-10",
+      "status": "unclear",
+      "justification": "HN headlines show some negative sentiment (a poll saying most Americans think AI is bad for society, Google staff resignations over military AI contracts). But GDELT is unavailable, there is no prior-month comparison, and the protest results are mostly unrelated.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Google staff resign in backlash over its AI contracts with military",
+          "url": "https://news.ycombinator.com/item?id=50186043"
+        },
+        {
+          "title": "R/opensource bans AI-made and AI-focused projects and non-English speakers",
+          "url": "https://news.ycombinator.com/item?id=50242884"
+        },
+        {
+          "title": "Police are using AI to pull over drivers for 'suspicious' behavior",
+          "url": "https://news.ycombinator.com/item?id=50261819"
+        },
+        {
+          "title": "Most Americans Say AI Is Bad for Society, Oppose More Data Centers",
+          "url": "https://news.ycombinator.com/item?id=50200843"
+        },
+        {
+          "title": "Dayjob: Tax – evaluating AI agents on 50 professional tax assignments",
+          "url": "https://news.ycombinator.com/item?id=50275626"
+        },
+        {
+          "title": "Ask HN: Do you want a router that has DD-WRT pre-installed?",
+          "url": "https://news.ycombinator.com/item?id=50039291"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-11-10T20:44:40Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-10",
+      "status": "accelerating",
+      "justification": "Productivity rose to 121.9 in Q3 2026 while the labor share fell to 93.7, its lowest in the series, and real median weekly earnings dropped from 378 to 370. Nominal wages kept rising, and the HN headlines on AI investment are only weak attention signals.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "FRED: Labor productivity, output per hour (index, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/OPHNFB"
+        },
+        {
+          "title": "FRED: Real median weekly earnings (1982-84 dollars, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/LES1252881600Q"
+        },
+        {
+          "title": "FRED: Labor share of income, nonfarm business (index, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/PRS85006173"
+        },
+        {
+          "title": "FRED: Average hourly earnings, private (dollars)",
+          "url": "https://fred.stlouisfed.org/series/CES0500000003"
+        },
+        {
+          "title": "Show HN: OpenChart – OSS TradingView alternative with your own AI agent",
+          "url": "https://news.ycombinator.com/item?id=49979793"
+        },
+        {
+          "title": "Banks are now trying to offload the AI data center debt they just underwrote",
+          "url": "https://news.ycombinator.com/item?id=50092664"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-11-10T20:44:44Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-11",
+      "status": "unclear",
+      "justification": "Federal Register items are mostly routine notices, with a few that tilt toward promotion (an AI exports program) and one on agency AI use. Hacker News stories are about energy, financing and unrelated news, not policy. Nothing shows a clear shift in rules.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Medical Devices; Hematology and Pathology Devices; Classification of the Digital Cervical Cytology Slide Imaging System With Artificial Intelligence Algorithm",
+          "url": "https://www.federalregister.gov/documents/2026/11/05/2026-22593/medical-devices-hematology-and-pathology-devices-classification-of-the-digital-cervical-cytology"
+        },
+        {
+          "title": "Notice of Public Meetings of the Maryland Advisory Committee to the U.S. Commission on Civil Rights",
+          "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22799/notice-of-public-meetings-of-the-maryland-advisory-committee-to-the-us-commission-on-civil-rights"
+        },
+        {
+          "title": "Policies on the Use of Generative Super Intelligence in Agency Adjudication; Request for Comments",
+          "url": "https://www.federalregister.gov/documents/2026/11/19/2026-23539/policies-on-the-use-of-generative-super-intelligence-in-agency-adjudication-request-for-comments"
+        },
+        {
+          "title": "87% of the Anthropic power will come from gas and 11% from coal in 2028",
+          "url": "https://news.ycombinator.com/item?id=50597612"
+        },
+        {
+          "title": "Oracle files to sell $20B in new stock, bonds to finance AI buildout",
+          "url": "https://news.ycombinator.com/item?id=50342284"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-11T06:58:37Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-11",
+      "status": "stabilizing",
+      "justification": "Unemployment fell to 4.0% in November from 4.5% a year earlier, weekly jobless claims dropped to 181,000, and JOLTS layoffs eased to 1,567k. Payrolls kept edging up, and the few AI-layoff headlines were weak or unrelated.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "FRED: Initial jobless claims (weekly)",
+          "url": "https://fred.stlouisfed.org/series/ICSA"
+        },
+        {
+          "title": "FRED: JOLTS layoffs and discharges (thousands)",
+          "url": "https://fred.stlouisfed.org/series/JTSLDL"
+        },
+        {
+          "title": "FRED: Nonfarm payroll employment (thousands)",
+          "url": "https://fred.stlouisfed.org/series/PAYEMS"
+        },
+        {
+          "title": "Ask HN: I have been unemployed for 2y. 15 years of experience, US. What to do?",
+          "url": "https://news.ycombinator.com/item?id=50583761"
+        },
+        {
+          "title": "Gitbook Breached",
+          "url": "https://news.ycombinator.com/item?id=50354336"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-11T06:59:17Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-11",
+      "status": "unclear",
+      "justification": "Mixed signals: Epoch notable models fell (5 vs 8) and arXiv cs.AI submissions dipped, but new Gemini and Claude releases landed. Reports of Anthropic pausing advanced releases for safety suggest a slowdown, yet it's only headlines and compute is unknown.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-11",
+          "url": "https://arxiv.org/list/cs.AI/2026-11"
+        },
+        {
+          "title": "Show HN: A decent text-to-image model trained for ~$20K (Apache 2.0 Weights)",
+          "url": "https://news.ycombinator.com/item?id=50368208"
+        },
+        {
+          "title": "Show HN: TrnRT – An open-source LLM inference engine for AWS Trainium",
+          "url": "https://news.ycombinator.com/item?id=50533270"
+        },
+        {
+          "title": "My AI agents found an unmapped Maya site?",
+          "url": "https://news.ycombinator.com/item?id=50452455"
+        },
+        {
+          "title": "United Airlines bans AI agents from booking flights on behalf of travelers",
+          "url": "https://news.ycombinator.com/item?id=50458900"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-11T06:59:27Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-11",
+      "status": "accelerating",
+      "justification": "AI news share rose from 1.03% to 1.40% and tone turned from +0.28 to -0.38, so coverage is up and more negative. Hacker News shows worker pushback and Anthropic IPO protesters, though that is anecdotal.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "GDELT DOC 2.0 API",
+          "url": "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"
+        },
+        {
+          "title": "Tell HN: Don't use AI to write your comments or they'll get automatically killed",
+          "url": "https://news.ycombinator.com/item?id=50685061"
+        },
+        {
+          "title": "Amodei Says AI Will Cure Cancer in a Decade. Doctors Are Skeptical",
+          "url": "https://news.ycombinator.com/item?id=50484110"
+        },
+        {
+          "title": "Ask HN: Anthropic is accusing my company of distilling. How can I prove I'm not?",
+          "url": "https://news.ycombinator.com/item?id=50630809"
+        },
+        {
+          "title": "Show HN: Yogurt – Free, private, open-source alternative to Granola",
+          "url": "https://news.ycombinator.com/item?id=50454625"
+        },
+        {
+          "title": "Restricting AI agents in mobile operating systems platforms from capturing data",
+          "url": "https://news.ycombinator.com/item?id=50572348"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-11T07:01:14Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-11",
+      "status": "accelerating",
+      "justification": "Productivity rose to 122.3 in Q3 2026 while the labor share fell from 95.5 to 93.3 over two quarters and real median weekly earnings dropped from 378 to 370. Wages are lagging output, though the investment news is mixed.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "FRED: Labor productivity, output per hour (index, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/OPHNFB"
+        },
+        {
+          "title": "FRED: Real median weekly earnings (1982-84 dollars, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/LES1252881600Q"
+        },
+        {
+          "title": "FRED: Labor share of income, nonfarm business (index, quarterly)",
+          "url": "https://fred.stlouisfed.org/series/PRS85006173"
+        },
+        {
+          "title": "FRED: Average hourly earnings, private (dollars)",
+          "url": "https://fred.stlouisfed.org/series/CES0500000003"
+        },
+        {
+          "title": "The AI Boom May Be Sowing Seeds of Another Financial Crisis",
+          "url": "https://news.ycombinator.com/item?id=50358414"
+        },
+        {
+          "title": "Qualcomm Cloud AI 100 Ultra – 150W AI Accelerator Card with 128GB at 548GB/s",
+          "url": "https://news.ycombinator.com/item?id=50370654"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-11T07:01:57Z"
     }
   ]
 }
