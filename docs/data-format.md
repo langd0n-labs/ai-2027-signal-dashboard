@@ -40,7 +40,7 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `overall_by_period` | One entry per month in `entries`: `{status, justification}`, or `null` when not all signals have a reading that month. Computed by `pipeline/overall.py`: accelerating if accelerating minus stabilizing is at least 2, stabilizing if the reverse, otherwise unclear. No model call. `pipeline/check_data.py` recomputes it and fails on a mismatch. |
 | `signals` | The signals and their definitions, copied from `pipeline/config.toml` on every run. |
 | `entries[].period` | The month classified, `YYYY-MM`. A signal can have no entry for a month: the site shows "no reading". |
-| `entries[].status` | `accelerating`, `stabilizing` or `unclear`. |
+| `entries[].status` | `accelerating` or `stabilizing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. |
 | `entries[].confidence` | 1 (a guess) to 5 (strong, consistent evidence). |
 | `entries[].sources` | Links to the evidence the model saw, chosen by the pipeline, not by the model. |
 | `entries[].provider`, `model` | Which LLM classified the entry. `model` is the model that served the request. |
