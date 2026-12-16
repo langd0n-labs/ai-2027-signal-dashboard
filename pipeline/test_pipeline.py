@@ -113,18 +113,29 @@ class Overall(unittest.TestCase):
         self.assertIsNone(history["2026-05"])
         self.assertIsNone(newest(history))  # the newest month is incomplete
 
-    def test_real_data(self):
-        import json
-        from pathlib import Path
+    FROZEN = {  # statuses (policy, labor, technology, opinion, economy) copied from the 2026-04..11 readings
+        "2026-04": "asaaa", "2026-05": "usuaa", "2026-06": "asaua", "2026-07": "usuaa",
+        "2026-08": "usuaa", "2026-09": "usaua", "2026-10": "usuua", "2026-11": "usuaa"}
+
+    def test_frozen_readings(self):
         from overall import overall_by_period
-        from run import load_config
-        doc = json.loads((Path(__file__).resolve().parents[1] / "data" / "signals.json").read_text())
-        history = overall_by_period(doc["entries"], [s["id"] for s in load_config()["signals"]])
+        ids = ("policy", "labor", "technology", "opinion", "economy")
+        word = {"a": "accelerating", "s": "stabilizing", "u": "unclear"}
+        entries = [entry(i, p, word[c]) for p, code in self.FROZEN.items() for i, c in zip(ids, code)]
+        history = overall_by_period(entries, ids)
         self.assertEqual({p: o["status"] for p, o in history.items()}, {
             "2026-04": "accelerating", "2026-05": "unclear", "2026-06": "accelerating", "2026-07": "unclear",
             "2026-08": "unclear", "2026-09": "unclear", "2026-10": "unclear", "2026-11": "unclear"})
+
+    def test_live_data_is_consistent(self):
+        import json
+        from pathlib import Path
+        from overall import newest, overall_by_period
+        from run import load_config
+        doc = json.loads((Path(__file__).resolve().parents[1] / "data" / "signals.json").read_text())
+        history = overall_by_period(doc["entries"], [s["id"] for s in load_config()["signals"]])
         self.assertEqual(doc["overall_by_period"], history)
-        self.assertEqual(doc["overall"]["period"], "2026-11")
+        self.assertEqual(doc["overall"], newest(history))
 
     def test_check_data_catches_stale_overall(self):
         doc = good_doc()
