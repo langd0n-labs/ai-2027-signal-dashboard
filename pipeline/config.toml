@@ -51,6 +51,8 @@ name = "Technology"
 accelerating = "Frontier capability jumps, especially in autonomous agents and AI doing AI research, faster releases, and more training compute."
 stabilizing = "Benchmarks plateau, releases slow, or compute and energy limits bite."
 epoch_models = true
+epoch_research_use = true
+lmarena = ["text", "webdev"]
 arxiv = "cat:cs.AI"
 hn_queries = ["AI model release", "AI agents", "AI benchmark"]
 
@@ -60,6 +62,7 @@ name = "Public opinion"
 accelerating = "AI becomes a top public concern: rising coverage, more negative tone, protests, AI as an election issue."
 stabilizing = "Public attention and alarm about AI hold steady or fall."
 gdelt = "\"artificial intelligence\" sourcelang:english"
+wikipedia = ["Artificial_intelligence", "AI_safety", "Technological_unemployment", "Existential_risk_from_artificial_intelligence"]
 hn_queries = ["AI backlash", "AI poll", "AI protest"]
 
 [[signals]]
