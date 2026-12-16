@@ -13,6 +13,8 @@ max_tokens = 4000
 [briefs]
 # Ceiling per call, including thinking. A brief is a few short paragraphs of JSON.
 max_tokens = 3000
+# The monthly brief writes more text.
+monthly_max_tokens = 6000
 
 # One section per signal. The definitions are drafts for the maintainer to review.
 # "accelerating" means moving toward the AI 2027 scenario.

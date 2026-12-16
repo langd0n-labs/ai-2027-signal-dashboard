@@ -65,6 +65,55 @@ def problems(doc):
     return out
 
 
+BRIEF_TEXT = ("short_version", "what_happened", "what_would_change")
+MONTHLY_TEXT = ("headline", "month_paragraph", "across_signals")
+
+
+def brief_problems(brief, period, signal_ids):
+    """Check one data/briefs/YYYY-MM.json. Model text may be None (dropped); the site shows it as unavailable."""
+    out = []
+    if brief.get("schema") != 1:
+        out.append(f"schema is {brief.get('schema')!r}, expected 1")
+    if brief.get("period") != period:
+        out.append(f"period {brief.get('period')!r} does not match the file name")
+    signals = brief.get("signals")
+    if not isinstance(signals, dict) or not signals:
+        return out + ["signals must be a non-empty object"]
+    for sid, part in signals.items():
+        if sid not in signal_ids:
+            out.append(f"unknown signal {sid!r}")
+        if not isinstance(part, dict):
+            out.append(f"{sid}: not an object")
+            continue
+        for k in BRIEF_TEXT:
+            if part.get(k) is not None and not isinstance(part[k], str):
+                out.append(f"{sid}.{k}: not a string")
+        for f in part.get("figures") or []:
+            if not isinstance(f.get("label"), str) or not isinstance(f.get("value"), (int, float)):
+                out.append(f"{sid}: bad figure {f.get('label')!r}")
+        for n in part.get("news") or []:
+            url = n.get("url")
+            if url is not None and (urlsplit(url).scheme != "https" or urlsplit(url).hostname not in ALLOWED_HOSTS):
+                out.append(f"{sid}: news link not on an allowed host: {url!r}")
+    monthly = brief.get("monthly")
+    if monthly is not None:
+        if not isinstance(monthly, dict):
+            out.append("monthly: not an object")
+        else:
+            for k in MONTHLY_TEXT:
+                if monthly.get(k) is not None and not isinstance(monthly[k], str):
+                    out.append(f"monthly.{k}: not a string")
+            if not isinstance(monthly.get("watch_next", []), list) or len(monthly.get("watch_next", [])) > 3:
+                out.append("monthly.watch_next: not a list of at most 3")
+            sums = monthly.get("signal_summaries", {})
+            if not isinstance(sums, dict) or not all(isinstance(v, str) for v in sums.values()):
+                out.append("monthly.signal_summaries: not an object of strings")
+    for t in brief.get("thin_evidence") or []:
+        if t.get("signal") not in signal_ids or t.get("confidence") not in (1, 2):
+            out.append(f"bad thin_evidence item {t!r}")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     path = Path(argv[0]) if argv else Path(__file__).resolve().parent.parent / "data" / "signals.json"
@@ -74,6 +123,12 @@ def main(argv=None):
         print(f"cannot read {path}: {e}")
         return 1
     found = problems(doc)
+    ids = {s.get("id") for s in doc.get("signals", [])}
+    for f in sorted((path.parent / "briefs").glob("*.json")):
+        try:
+            found += [f"{f.name}: {p}" for p in brief_problems(json.loads(f.read_text()), f.stem, ids)]
+        except (OSError, json.JSONDecodeError) as e:
+            found.append(f"{f.name}: cannot read: {e}")
     for p in found:
         print(p)
     print(f"{path}: {'OK' if not found else f'{len(found)} problem(s)'}")

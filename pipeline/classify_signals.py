@@ -99,13 +99,13 @@ def _ollama(llm, prompt, system, schema, check):
     host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
     if "://" not in host:
         host = "http://" + host
-    num_ctx = 8192  # Ollama's default window (2048-4096) silently drops the start of a longer prompt, i.e. the instructions
+    num_ctx = llm.get("ollama_num_ctx", 8192)  # Ollama's default window (2048-4096) silently drops the start of a longer prompt, i.e. the instructions
     body = {
         "model": llm["model"],
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "format": schema,  # Ollama constrains the output to this JSON Schema
         "stream": False,
-        "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": min(llm["max_tokens"], 1024)},
+        "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": min(llm["max_tokens"], llm.get("ollama_cap", 1024))},
     }
     request = urllib.request.Request(f"{host}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:

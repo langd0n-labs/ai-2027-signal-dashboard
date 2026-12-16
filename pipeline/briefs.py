@@ -27,7 +27,8 @@ from run import ROOT, EVIDENCE, DATA, last_complete_month, load_config, month
 BRIEFS = ROOT / "data" / "briefs"
 HISTORY = 8  # months in a chart and the status strip
 
-NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+# A leading minus counts only at the start of a token, so "2026-11" is 2026 and 11 but " -0.382" is negative.
+NUMBER = re.compile(r"(?<![\w.])-?\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?")
 
 
 def numbers(text):
@@ -35,7 +36,7 @@ def numbers(text):
 
 
 def ungrounded(texts, prompt):
-    """{path: [numbers]} for each text containing a number that is not in the prompt."""
+    """{path: [numbers]} for each text containing a number that is not in the prompt (which includes the system prompt)."""
     known = numbers(prompt)
     bad = {}
     for path, text in texts:
@@ -157,7 +158,7 @@ def generate(llm, prompt, system, schema, check, what, log):
         except Exception as e:  # noqa: BLE001 - a brief must never fail the run
             log(f"{what}: {type(e).__name__}: {e}")
             continue
-        bad = ungrounded(texts(out), prompt)
+        bad = ungrounded(texts(out), prompt + "\n" + system)
         if not bad:
             return out, served
         last = out, served, bad
@@ -261,7 +262,7 @@ def build(period, doc, signals, llm, max_tokens, evidence_for, log=print, dry_ru
     entries = {e["signal"]: e for e in doc["entries"] if e["period"] == period}
     previous = {e["signal"]: e for e in doc["entries"] if e["period"] == prev_month(period)}
     ids = [s["id"] for s in signals if s["id"] in entries and s["id"] in evidence]
-    llm = {**llm, "max_tokens": max_tokens}
+    llm = {**llm, "ollama_cap": max(max_tokens), "ollama_num_ctx": 16384}
     served, parts, prompts = set(), {}, {}
 
     for sid in ids:
@@ -271,7 +272,7 @@ def build(period, doc, signals, llm, max_tokens, evidence_for, log=print, dry_ru
         parts[sid] = part
         if dry_run:
             continue
-        got = generate(llm, prompts[sid], SIGNAL_SYSTEM, SIGNAL_SCHEMA, check_signal, f"{period} {sid}", log)
+        got = generate({**llm, "max_tokens": max_tokens[0]}, prompts[sid], SIGNAL_SYSTEM, SIGNAL_SCHEMA, check_signal, f"{period} {sid}", log)
         if got:
             part.update(got[0])
             served.add(got[1])
@@ -286,7 +287,7 @@ def build(period, doc, signals, llm, max_tokens, evidence_for, log=print, dry_ru
         if dry_run:
             print(prompt)
         else:
-            got = generate(llm, prompt, MONTHLY_SYSTEM, monthly_schema(ids), check_monthly(ids), f"{period} monthly", log)
+            got = generate({**llm, "max_tokens": max_tokens[1]}, prompt, MONTHLY_SYSTEM, monthly_schema(ids), check_monthly(ids), f"{period} monthly", log)
             if got:
                 monthly = got[0]
                 served.add(got[1])
@@ -303,6 +304,15 @@ def build(period, doc, signals, llm, max_tokens, evidence_for, log=print, dry_ru
         "monthly": monthly,
         "thin_evidence": thin,
     }, bool(served)
+
+
+def model_fields(brief):
+    """How many model-written strings a brief holds."""
+    parts = [p for p in (brief.get("signals") or {}).values()] + [brief.get("monthly") or {}]
+    return sum(1 for part in parts for k, v in texts({k: v for k, v in part.items() if k in MODEL_KEYS}))
+
+
+MODEL_KEYS = {"short_version", "what_happened", "what_would_change", "headline", "month_paragraph", "signal_summaries", "across_signals", "watch_next"}
 
 
 def evidence_loader(directory):
@@ -328,7 +338,8 @@ def main(argv=None):
 
     config = load_config()
     doc = json.loads(DATA.read_text())
-    brief, any_text = build(period, doc, config["signals"], config["llm"], config.get("briefs", {}).get("max_tokens", 3000),
+    cfg = config.get("briefs", {})
+    brief, any_text = build(period, doc, config["signals"], config["llm"], (cfg.get("max_tokens", 3000), cfg.get("monthly_max_tokens", 6000)),
                             evidence_loader(EVIDENCE), log=lambda m: print(f"brief: {m}", file=sys.stderr), dry_run=args.dry_run)
     if args.dry_run:
         return 0
@@ -336,7 +347,16 @@ def main(argv=None):
         print(f"brief: nothing written for {period} (no evidence or no model text)")
         return 0
     BRIEFS.mkdir(parents=True, exist_ok=True)
-    (BRIEFS / f"{period}.json").write_text(json.dumps(brief, indent=2, ensure_ascii=False) + "\n")
+    path = BRIEFS / f"{period}.json"
+    if path.exists():
+        try:
+            old = model_fields(json.loads(path.read_text()))
+        except (OSError, ValueError):
+            old = 0
+        if model_fields(brief) < old:
+            print(f"brief: kept the existing {path.name}: the new one has fewer model-written fields")
+            return 0
+    path.write_text(json.dumps(brief, indent=2, ensure_ascii=False) + "\n")
     print(f"brief: wrote data/briefs/{period}.json")
     return 0
 
