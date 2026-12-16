@@ -1,6 +1,6 @@
 """Ask the configured LLM to classify one signal for one month from the collected evidence."""
 
-STATUSES = ("accelerating", "stabilizing", "unclear")
+STATUSES = ("accelerating", "stabilizing", "unclear", "no_change")
 MAX_JUSTIFICATION = 400  # characters; the prompt asks for at most 300
 
 SCHEMA = {
@@ -17,9 +17,10 @@ SCHEMA = {
 SYSTEM = """You are a signal analyst for a public dashboard that tracks whether the world is moving toward the "AI 2027" scenario (Kokotajlo et al., AI Futures Project, 2025).
 
 You classify one signal for one calendar month:
-- "accelerating": the evidence shows movement toward the scenario, as defined for this signal.
-- "stabilizing": the evidence shows movement away from it, or a steady state.
-- "unclear": the evidence is mixed, thin, or missing.
+- "accelerating": specific evidence shows movement toward the scenario, as defined for this signal.
+- "stabilizing": specific evidence shows movement away from it, as defined for this signal. Stabilizing needs evidence just as accelerating does; it is not the default for a quiet month.
+- "unclear": the evidence is mixed or thin.
+- "no_change": the sources worked and found nothing notable this month, in either direction.
 
 Rules:
 - Use only the evidence provided. Do not use anything you know about events after the end of the month being classified.
@@ -40,6 +41,12 @@ def build_prompt(signal, period, evidence):
         "",
         "Evidence:",
     ]
+    # Tell the model which sources worked and found nothing, apart from those that failed.
+    by_status = {s: {part["source"] for part in evidence if part["status"] == s} for s in ("ok", "empty", "failed")}
+    if by_status["empty"] - by_status["ok"]:
+        lines.insert(-1, f"Sources that worked but found nothing: {', '.join(sorted(by_status['empty'] - by_status['ok']))}.")
+    if by_status["failed"]:
+        lines.insert(-1, f"Sources unavailable: {', '.join(sorted(by_status['failed']))}.")
     for part in evidence:
         lines += part["lines"]
     return "\n".join(lines)
@@ -65,15 +72,22 @@ def classify(llm, prompt, system=SYSTEM, schema=SCHEMA, check=validate):
         return _anthropic(llm, prompt, system, schema, check)
     if llm["provider"] == "ollama":
         return _ollama(llm, prompt, system, schema, check)
+    if llm["provider"] == "openai":
+        return _openai(llm, prompt, system, schema, check)
     raise ValueError(f"LLM provider {llm['provider']!r} is not implemented; add a branch in classify_signals.py")
 
 
 def _anthropic(llm, prompt, system, schema, check):
     import json
+    import os
+
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:  # each provider has its own key, so a key never reaches another provider's endpoint
+        raise RuntimeError("ANTHROPIC_API_KEY is not set (provider is anthropic)")
 
     import anthropic
 
-    response = anthropic.Anthropic().messages.create(
+    response = anthropic.Anthropic(api_key=key).messages.create(
         model=llm["model"],
         max_tokens=llm["max_tokens"],
         thinking={"type": "adaptive"},
@@ -89,12 +103,23 @@ def _anthropic(llm, prompt, system, schema, check):
     return check(json.loads(text)), response.model
 
 
+def _post_json(url, body, headers=None):
+    import json
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=600) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as e:  # the body says why, e.g. "model not found" or "invalid API key"
+        raise RuntimeError(f"HTTP {e.code} from {url}: {e.read().decode(errors='replace')[:200]}") from None
+
+
 def _ollama(llm, prompt, system, schema, check):
     """A local model through Ollama (https://ollama.com), for running without an API key. OLLAMA_HOST overrides the address."""
     import json
     import os
-    import urllib.error
-    import urllib.request
 
     host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
     if "://" not in host:
@@ -107,14 +132,38 @@ def _ollama(llm, prompt, system, schema, check):
         "stream": False,
         "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": min(llm["max_tokens"], llm.get("ollama_cap", 1024))},
     }
-    request = urllib.request.Request(f"{host}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=600) as response:
-            reply = json.load(response)
-    except urllib.error.HTTPError as e:  # Ollama's body says why, e.g. "model not found, try pulling it first"
-        raise RuntimeError(f"Ollama HTTP {e.code}: {e.read().decode(errors='replace')[:200]}") from None
+    reply = _post_json(f"{host}/api/chat", body)
     if reply.get("prompt_eval_count", 0) >= num_ctx - body["options"]["num_predict"]:
         raise RuntimeError("prompt may have been truncated to fit the context window")
     if reply.get("done_reason") == "length":
         raise RuntimeError("response hit max_tokens")
     return check(json.loads(reply["message"]["content"])), reply.get("model", llm["model"])
+
+
+def _openai(llm, prompt, system, schema, check):
+    """Any OpenAI-compatible chat completions API (OpenAI, Gemini, Groq, OpenRouter, ...), chosen by base_url."""
+    import json
+    import os
+
+    key = os.environ.get("LLM_API_KEY")
+    if not key:  # never ANTHROPIC_API_KEY: it would be sent as a Bearer token to base_url
+        raise RuntimeError("LLM_API_KEY is not set (provider is openai)")
+    if not llm.get("base_url"):
+        raise RuntimeError("base_url is not set; set it in config.toml or SIGNALS_LLM_BASE_URL")
+    base = llm["base_url"].rstrip("/")
+    body = {
+        "model": llm["model"],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        # No temperature: reasoning models reject it. max_completion_tokens caps output including reasoning.
+        "max_completion_tokens": llm["max_tokens"],
+        "response_format": {"type": "json_schema", "json_schema": {"name": "classification", "strict": True, "schema": schema}},
+    }
+    if llm.get("effort"):  # some OpenAI-compatible servers reject reasoning_effort; remove effort from config.toml for those
+        body["reasoning_effort"] = llm["effort"]
+    reply = _post_json(f"{base}/chat/completions", body, {"Authorization": f"Bearer {key}"})
+    choice = reply["choices"][0]
+    if choice["message"].get("refusal"):
+        raise RuntimeError("model declined to classify")
+    if choice.get("finish_reason") == "length":
+        raise RuntimeError("response hit the token limit")
+    return check(json.loads(choice["message"]["content"])), reply.get("model", llm["model"])

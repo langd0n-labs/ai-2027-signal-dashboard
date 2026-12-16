@@ -1,8 +1,8 @@
 """The overall reading: the "margin of 2" rule. Deterministic, no model call.
 
 Per month, count accelerating (a) and stabilizing (s) among the signals. Overall is accelerating
-if a - s >= 2, stabilizing if s - a >= 2, otherwise unclear. A month with fewer readings than
-signals has no overall (None).
+if a - s >= 2, stabilizing if s - a >= 2, otherwise unclear. Unclear and no_change count for neither side.
+A month with fewer readings than signals has no overall (None); a no_change entry is a reading.
 """
 
 MARGIN = 2
@@ -10,9 +10,11 @@ MARGIN = 2
 
 def overall_for(statuses):
     """statuses: one status per signal. Returns {"status", "justification"}."""
-    n = {s: statuses.count(s) for s in ("accelerating", "stabilizing", "unclear")}
+    n = {s: statuses.count(s) for s in ("accelerating", "stabilizing", "unclear", "no_change")}
     diff = n["accelerating"] - n["stabilizing"]
     counts = f"{n['accelerating']} accelerating, {n['stabilizing']} stabilizing, {n['unclear']} unclear"
+    if n["no_change"]:
+        counts += f", {n['no_change']} no change"  # counts for neither side, like unclear
     if abs(diff) >= MARGIN:
         status = "accelerating" if diff > 0 else "stabilizing"
         return {"status": status, "justification": f"{counts}: {status} leads by {abs(diff)}."}
