@@ -116,6 +116,15 @@ class Overall(unittest.TestCase):
         self.assertEqual(overall_for(["accelerating"] * 3 + ["stabilizing", "unclear"])["justification"],
                          "3 accelerating, 1 stabilizing, 1 unclear: accelerating leads by 2.")
 
+    def test_no_change_counts_for_neither_side_and_is_a_reading(self):
+        from overall import overall_by_period, overall_for
+        o = overall_for(["accelerating", "accelerating", "stabilizing", "unclear", "no_change"])
+        self.assertEqual(o["status"], "unclear")
+        self.assertEqual(o["justification"], "2 accelerating, 1 stabilizing, 1 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.")
+        self.assertEqual(overall_for(["accelerating"] * 3 + ["no_change"] * 2)["status"], "accelerating")
+        entries = [entry(i, "2026-04", "no_change") for i in ("policy", "labor")]
+        self.assertIsNotNone(overall_by_period(entries, ["policy", "labor"])["2026-04"])
+
     def test_needs_all_signals(self):
         from overall import newest, overall_by_period
         entries = [entry("policy", "2026-04", "accelerating"), entry("labor", "2026-04", "accelerating"),
@@ -273,6 +282,9 @@ class CheckData(unittest.TestCase):
         self.assertEqual(problems(good_doc()), [])
         doc = good_doc()
         doc["entries"][0]["status"] = "no_change"
+        from overall import overall_for
+        o = overall_for(["no_change"])
+        doc["overall"], doc["overall_by_period"] = {"period": "2026-04", **o}, {"2026-04": o}
         self.assertEqual(problems(doc), [])
 
     def test_catches_bad_data(self):
