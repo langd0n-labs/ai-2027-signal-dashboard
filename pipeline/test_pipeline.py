@@ -77,6 +77,9 @@ class Sources(unittest.TestCase):
             {"title": "ok", "url": "https://news.ycombinator.com/item?id=1"},
             {"title": "bad", "url": "https://evil.example/x"}]}, "2026-04")
         self.assertEqual([link["title"] for link in out["links"]], ["ok"])
+        many = safe("X", lambda p: {"source": "X", "status": "ok", "lines": [], "links": [
+            {"title": str(i), "url": "https://news.ycombinator.com/item?id=1"} for i in range(5)]}, "2026-04")
+        self.assertEqual(len(many["links"]), 2)
         self.assertFalse(allowed({"url": "https://fred.stlouisfed.org.evil.example/"}))
 
 
@@ -88,6 +91,9 @@ class NewSources(unittest.TestCase):
     def run_with(self, fn, body_for, *args):
         import json
         from unittest import mock
+        import fetch_sources
+        fetch_sources._research_use_rows.cache_clear()
+
         def fake_get(url, **kw):
             body = body_for(url)
             return body if isinstance(body, str) else json.dumps(body)
@@ -98,7 +104,7 @@ class NewSources(unittest.TestCase):
     def test_lmarena_reports_both_ends_and_changes(self):
         rows = [arena_row("2026-10-12", "A", 1500.0), arena_row("2026-10-28", "B", 1540.0), arena_row("2026-11-05", "B", 1541.0),
                 arena_row("2026-11-22", "C", 1538.9), arena_row("2026-11-22", "B", 1530.0)]
-        out = self.run_with(lmarena, lambda url: {"rows": rows}, "text", "2026-11")
+        out = self.run_with(lmarena, lambda url: {"rows": rows, "num_rows_total": len(rows)}, "text", "2026-11")
         text = "\n".join(out["lines"])
         self.assertEqual(out["status"], "ok")
         self.assertIn("C (org) rated 1538.9 on 2026-11-22", text)
@@ -107,8 +113,54 @@ class NewSources(unittest.TestCase):
         self.assertEqual(text.count("took #1"), 1)
 
     def test_lmarena_no_publish_this_month_is_empty(self):
-        out = self.run_with(lmarena, lambda url: {"rows": [arena_row("2026-10-28", "B", 1540.0)]}, "text", "2026-11")
+        out = self.run_with(lmarena, lambda url: {"rows": [arena_row("2026-10-28", "B", 1540.0)], "num_rows_total": 1}, "text", "2026-11")
         self.assertEqual(out["status"], "empty")
+
+    def test_lmarena_pages_until_all_rows_and_encodes_where(self):
+        import urllib.parse
+        rows = [arena_row(f"2026-11-{d:02d}", "B", 1500.0 + d) for d in range(1, 8)]
+        seen = []
+
+        def body(url):
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+            seen.append(q)
+            off = int(q["offset"][0])
+            return {"rows": rows[off:off + 3], "num_rows_total": len(rows)}
+
+        out = self.run_with(lmarena, body, "text", "2026-11")
+        self.assertEqual([int(q["offset"][0]) for q in seen], [0, 3, 6])
+        self.assertIn("rated 1507.0 on 2026-11-07", "\n".join(out["lines"]))
+        self.assertEqual(seen[0]["where"][0], "\"category\"='overall' AND \"rank\"=1 AND \"leaderboard_publish_date\">='2026-10-01' AND \"leaderboard_publish_date\"<='2026-11-30'")
+
+    def test_lmarena_raises_when_still_incomplete(self):
+        with self.assertRaises(RuntimeError):
+            self.run_with(lmarena, lambda url: {"rows": [arena_row("2026-11-01", "B", 1500.0)], "num_rows_total": 10**6}, "text", "2026-11")
+
+    def test_lmarena_dates_are_plain_strings(self):
+        # lmarena() compares and slices leaderboard_publish_date as 'YYYY-MM-DD' text
+        out = self.run_with(lmarena, lambda url: {"rows": [arena_row("2026-11-05", "B", 1500.0)], "num_rows_total": 1}, "text", "2026-11")
+        self.assertEqual(out["status"], "ok")
+
+    def test_lmarena_no_last_month_is_not_a_change(self):
+        rows = [arena_row("2026-11-05", "B", 1500.0), arena_row("2026-11-20", "B", 1501.0)]
+        text = "\n".join(self.run_with(lmarena, lambda url: {"rows": rows, "num_rows_total": 2}, "text", "2026-11")["lines"])
+        self.assertIn("No leaderboard last month", text)
+        self.assertNotIn("took #1", text)
+
+    def test_epoch_blank_examined_is_skipped(self):
+        csv_text = "source,field,subfield,period,examined,acknowledged,acknowledged_v1\narxiv,math,,2026-11,100,50,\narxiv,stat,,2026-11,,,\n"
+        out = self.run_with(epoch_research_use, lambda url: csv_text, "2026-11")
+        self.assertIn("50.0% of 100 papers", out["lines"][1])
+
+    def test_federal_register_one_type_failing_keeps_the_rest(self):
+        def body(url):
+            if "type%5D%5B%5D=RULE" in url:
+                raise OSError("down")
+            return {"count": 2, "results": []}
+
+        out = self.run_with(federal_register, body, "ai", "2026-11")
+        self.assertIn("final rules n/a (was n/a)", out["lines"][0])
+        self.assertIn("notices 2 (was 2)", out["lines"][0])
 
     def test_epoch_research_use_sums_field_rows_only(self):
         csv_text = "source,field,subfield,period,examined,acknowledged,acknowledged_v1\n" + "\n".join([

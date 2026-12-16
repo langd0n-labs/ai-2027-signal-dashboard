@@ -38,12 +38,12 @@ def prev_month(period):
     return f"{year - 1}-12" if month == 1 else f"{year}-{month - 1:02d}"
 
 
-def get(url, retries=4, wait=10):
+def get(url, retries=4, wait=10, timeout=90):
     """GET with backoff on 429 and 5xx. GDELT throttles hard, so waits grow quickly."""
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = resp.read().decode("utf-8")
             # GDELT answers a throttled request with HTTP 200 and a plain-text notice.
             if body.startswith("Please limit requests"):
@@ -56,6 +56,11 @@ def get(url, retries=4, wait=10):
             if attempt == retries - 1:
                 raise
         time.sleep(wait * 2**attempt)
+
+
+# The newer sources are fast and reliable, so a failure should not stall a run for minutes.
+QUICK = {"retries": 2, "wait": 5, "timeout": 30}
+MAX_LINKS_PER_SOURCE = 2  # so one source cannot crowd the others out of run.py's link cap
 
 
 def result(source, lines, links, found):
@@ -71,7 +76,7 @@ def safe(source, fn, *args):
         out = fn(*args)
     except Exception as e:  # noqa: BLE001 - one source failing must not stop the others
         return {"source": source, "status": "failed", "lines": [f"{source}: unavailable for this period ({type(e).__name__})."], "links": []}
-    out["links"] = [link for link in out["links"] if allowed(link)]
+    out["links"] = [link for link in out["links"] if allowed(link)][:MAX_LINKS_PER_SOURCE]
     return out
 
 
@@ -115,16 +120,26 @@ def federal_register(term, period):
             "per_page": per_page,
             "fields[]": ["title", "html_url", "agencies"],
         }
-        return json.loads(get("https://www.federalregister.gov/api/v1/documents.json?" + urllib.parse.urlencode(params, doseq=True)))
+        return json.loads(get("https://www.federalregister.gov/api/v1/documents.json?" + urllib.parse.urlencode(params, doseq=True), **QUICK))
 
-    now = {t: query(period, t, FR_LISTED if t != "NOTICE" else 1) for t in FR_TYPES}
-    before = {t: query(prev_month(period), t, 1).get("count", 0) for t in FR_TYPES}
-    counts = ", ".join(f"{name} {now[t].get('count', 0)} (was {before[t]})" for t, name in FR_TYPES.items())
-    total = sum(r.get("count", 0) for r in now.values())
+    def attempt(p, t, per_page):
+        """One type failing must not lose the others; None means unavailable."""
+        try:
+            return query(p, t, per_page)
+        except Exception:  # noqa: BLE001
+            return None
+
+    now = {t: attempt(period, t, FR_LISTED if t != "NOTICE" else 1) for t in FR_TYPES}
+    before = {t: attempt(prev_month(period), t, 1) for t in FR_TYPES}
+    if all(r is None for r in now.values()):
+        raise RuntimeError("Federal Register unavailable")
+    n = lambda r: "n/a" if r is None else r.get("count", 0)  # noqa: E731
+    counts = ", ".join(f"{name} {n(now[t])} (was {n(before[t])})" for t, name in FR_TYPES.items())
+    total = sum(r.get("count", 0) for r in now.values() if r)
     lines = [f"Federal Register documents matching {term} this month (the month before in brackets), by type: {counts}. Total {total}."]
     links = []
     for t, name in FR_TYPES.items():
-        docs = now[t].get("results", []) if t != "NOTICE" else []
+        docs = (now[t] or {}).get("results", []) if t != "NOTICE" else []
         if docs:
             lines.append(f"Federal Register {name} this month:")
         for d in docs:
@@ -209,6 +224,9 @@ def _arena_text(r, day):
     return f"{r['model_name']} ({r['organization']}) rated {r['rating']:.1f} on {day}"
 
 
+ARENA_MAX_PAGES = 10
+
+
 def lmarena(config, period):
     """Who held #1 on the LMArena overall leaderboard at the end of this month and last month, and every change of #1.
 
@@ -217,8 +235,16 @@ def lmarena(config, period):
     """
     start, end = month_bounds(prev_month(period))[0], month_bounds(period)[1]
     where = f"\"category\"='overall' AND \"rank\"=1 AND \"leaderboard_publish_date\">='{start}' AND \"leaderboard_publish_date\"<='{end}'"
-    params = {"dataset": "lmarena-ai/leaderboard-dataset", "config": config, "split": "full", "where": where, "length": 100}
-    rows = [r["row"] for r in json.loads(get("https://datasets-server.huggingface.co/filter?" + urllib.parse.urlencode(params)))["rows"]]
+    rows = []
+    for page in range(ARENA_MAX_PAGES):
+        params = {"dataset": "lmarena-ai/leaderboard-dataset", "config": config, "split": "full", "where": where,
+                  "offset": len(rows), "length": 100}
+        data = json.loads(get("https://datasets-server.huggingface.co/filter?" + urllib.parse.urlencode(params), **QUICK))
+        rows += [r["row"] for r in data["rows"]]
+        if len(rows) >= data["num_rows_total"] or not data["rows"]:
+            break
+    else:
+        raise RuntimeError("LMArena: more rows than ARENA_MAX_PAGES pages")
     label = {"text": "text", "webdev": "WebDev (agentic coding)"}.get(config, config)
     days = sorted({r["leaderboard_publish_date"][:10] for r in rows})
     this_days = [d for d in days if d[:7] == period]
@@ -230,9 +256,13 @@ def lmarena(config, period):
     changes = []
     for d in this_days:
         r = _arena_row(rows, d)
+        if not last_days and d == this_days[0]:
+            holder = r["model_name"]  # no baseline, so the first entry is not a change
         if r["model_name"] != holder:
             changes.append(f"- {d}: {r['model_name']} ({r['organization']}) took #1, rated {r['rating']:.1f}")
             holder = r["model_name"]
+    if not last_days:
+        lines.append("No leaderboard last month, so changes of #1 cannot be judged.")
     lines.append(f"Changes of #1 during this month: {len(changes)}." if changes else "No change of #1 during this month.")
     lines += changes
     return result("LMArena", lines, [{"title": "LMArena leaderboard dataset (CC BY 4.0)", "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"}], bool(this_days))
@@ -240,7 +270,7 @@ def lmarena(config, period):
 
 @lru_cache(maxsize=1)
 def _research_use_rows():
-    return list(csv.DictReader(io.StringIO(get("https://epoch.ai/data/ai_research_use_monthly.csv"))))
+    return list(csv.DictReader(io.StringIO(get("https://epoch.ai/data/ai_research_use_monthly.csv", **QUICK))))
 
 
 def epoch_research_use(period):
@@ -248,7 +278,7 @@ def epoch_research_use(period):
 
     Only field-level rows (empty subfield) are summed; subfield rows are already inside them.
     """
-    rows = [r for r in _research_use_rows() if not r["subfield"]]
+    rows = [r for r in _research_use_rows() if not r["subfield"] and r["examined"] and r["acknowledged"]]
 
     def share(source, p):
         sel = [r for r in rows if r["source"] == source and r["period"] == p]
@@ -269,7 +299,7 @@ def wikipedia(article, period):
     end = month_bounds(period)[1]
     url = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/"
            f"{urllib.parse.quote(article, safe='')}/monthly/{start:%Y%m%d}/{end:%Y%m%d}")
-    views = {i["timestamp"][:6]: i["views"] for i in json.loads(get(url)).get("items", [])}
+    views = {i["timestamp"][:6]: i["views"] for i in json.loads(get(url, **QUICK)).get("items", [])}
 
     def v(p):
         n = views.get(p.replace("-", ""))
