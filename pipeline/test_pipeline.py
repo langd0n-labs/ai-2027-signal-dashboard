@@ -4,7 +4,7 @@ import unittest
 
 from check_data import problems
 from classify_signals import validate
-from fetch_sources import _month_avg, allowed, month_bounds, prev_month, safe
+from fetch_sources import _month_avg, allowed, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, safe, wikipedia
 from run import last_complete_month, merge, month, months
 
 SIGNALS = [{"id": i, "name": i, "accelerating": "a", "stabilizing": "s"} for i in ("policy", "labor")]
@@ -78,6 +78,70 @@ class Sources(unittest.TestCase):
             {"title": "bad", "url": "https://evil.example/x"}]}, "2026-04")
         self.assertEqual([link["title"] for link in out["links"]], ["ok"])
         self.assertFalse(allowed({"url": "https://fred.stlouisfed.org.evil.example/"}))
+
+
+def arena_row(day, model, rating):
+    return {"row": {"model_name": model, "organization": "org", "rating": rating, "leaderboard_publish_date": day}}
+
+
+class NewSources(unittest.TestCase):
+    def run_with(self, fn, body_for, *args):
+        import json
+        from unittest import mock
+        def fake_get(url, **kw):
+            body = body_for(url)
+            return body if isinstance(body, str) else json.dumps(body)
+
+        with mock.patch("fetch_sources.get", fake_get):
+            return fn(*args)
+
+    def test_lmarena_reports_both_ends_and_changes(self):
+        rows = [arena_row("2026-10-12", "A", 1500.0), arena_row("2026-10-28", "B", 1540.0), arena_row("2026-11-05", "B", 1541.0),
+                arena_row("2026-11-22", "C", 1538.9), arena_row("2026-11-22", "B", 1530.0)]
+        out = self.run_with(lmarena, lambda url: {"rows": rows}, "text", "2026-11")
+        text = "\n".join(out["lines"])
+        self.assertEqual(out["status"], "ok")
+        self.assertIn("C (org) rated 1538.9 on 2026-11-22", text)
+        self.assertIn("B (org) rated 1540.0 on 2026-10-28", text)
+        self.assertIn("2026-11-22: C (org) took #1", text)
+        self.assertEqual(text.count("took #1"), 1)
+
+    def test_lmarena_no_publish_this_month_is_empty(self):
+        out = self.run_with(lmarena, lambda url: {"rows": [arena_row("2026-10-28", "B", 1540.0)]}, "text", "2026-11")
+        self.assertEqual(out["status"], "empty")
+
+    def test_epoch_research_use_sums_field_rows_only(self):
+        csv_text = "source,field,subfield,period,examined,acknowledged,acknowledged_v1\n" + "\n".join([
+            "arxiv,math,,2026-11,100,50,", "arxiv,math,math.AC,2026-11,10,5,", "arxiv,stat,,2026-11,100,10,",
+            "arxiv,math,,2026-10,100,20,"])
+        out = self.run_with(epoch_research_use, lambda url: csv_text, "2026-11")
+        self.assertIn("arxiv: 30.0% of 200 papers this month, 20.0% of 100 papers the month before", out["lines"][1])
+
+    def test_wikipedia_three_points_and_missing_month(self):
+        items = [{"timestamp": "2025110100", "views": 5}, {"timestamp": "2026110100", "views": 12345}]
+        seen = []
+        out = self.run_with(wikipedia, lambda url: seen.append(url) or {"items": items}, "AI_safety", "2026-11")
+        self.assertIn("12,345 this month, n/a last month, 5 in the same month a year earlier", out["lines"][0])
+        self.assertTrue(seen[0].endswith("/monthly/20251101/20261130"))
+
+    def test_federal_register_splits_by_type(self):
+        counts = {"PRESDOCU": 0, "RULE": 7, "PRORULE": 4, "NOTICE": 11}
+        seen = []
+
+        def body(url):
+            seen.append(url)
+            t = next(t for t in counts if f"%5D%5B%5D={t}" in url or f"type%5D%5B%5D={t}" in url)
+            docs = [{"title": f"{t} doc", "html_url": "https://www.federalregister.gov/d/1", "agencies": [{"name": "Agency"}]}] if counts[t] else []
+            return {"count": counts[t], "results": docs}
+
+        out = self.run_with(federal_register, body, "ai", "2026-11")
+        text = "\n".join(out["lines"])
+        self.assertIn("final rules 7 (was 7)", text)
+        self.assertIn("Total 22", text)
+        self.assertIn("- RULE doc (Agency)", text)
+        self.assertNotIn("NOTICE doc", text)
+        self.assertNotIn("PRESDOCU doc", text)
+        self.assertEqual(len(seen), 8)
 
 
 def good_doc():
