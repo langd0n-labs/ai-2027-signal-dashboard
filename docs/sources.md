@@ -20,8 +20,7 @@ Task 1 of issue #3: the sources for each signal, and whether each one can return
 
 - **Layoffs.fyi**: no public API, and its data sits in an Airtable view. Scraping it may break its terms.
 - **Google Trends**: no official API.
-- **OpenStates v3** (state AI bills): free key needed. Probably the best policy source; follow-up.
-- **GDELT Events protest codes** and **ACLED**: heavier or need a key; follow-ups for public opinion.
+- **GDELT Events protest codes**: no key, but it means a large download volume. A possible follow-up for public opinion.
 - **Congress.gov API**: needs an API key. Worth adding for policy if a key is available.
 
 ## Answers to the open questions in issue #3
