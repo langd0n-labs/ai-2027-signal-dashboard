@@ -125,6 +125,7 @@ function renderOverall(overall) {
     body.append(statusLine(status));
     if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
+    if (PERIOD_RE.test(overall.period ?? "")) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
   } else {
     body.append(el("p", { text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
@@ -167,6 +168,7 @@ function renderCard(signal, entries, periods) {
     note = `No reading for ${formatPeriod(current)}. Last reading, ${formatPeriod(newest.period)}: ${lastStatus ? STATUS[lastStatus].label : "unknown"}.`;
   }
   card.append(el("p", { class: "justification", text: note }));
+  if (latest) card.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?signal=${encodeURIComponent(signal.id)}&month=${latest.period}`, text: "Read the brief →" })));
 
   if (periods.length) {
     const strip = el("ol", { class: "strip", "aria-label": `${name} history, oldest to newest` });

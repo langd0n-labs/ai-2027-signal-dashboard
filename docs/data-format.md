@@ -47,3 +47,13 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `entries[].run` | `backfill` for months classified after the fact, `scheduled` for the monthly run. |
 
 The full evidence sent to the model for each month is in `data/evidence/YYYY-MM.json`.
+
+## `data/briefs/YYYY-MM.json`
+
+Written by `pipeline/briefs.py` after classification; the site reads it for `brief.html`. A month without the file shows an empty state.
+
+- `signals.<id>`: `short_version`, `what_happened`, `what_would_change` (model-written; `null` when dropped by the number check), and `figures`, `chart`, `news`, `evidence_summary` (computed from the evidence, not by the model).
+- `monthly`: `headline`, `month_paragraph`, `signal_summaries`, `across_signals`, `watch_next` (model-written), or `null`.
+- `thin_evidence`: signals with confidence 2 or lower and what their evidence consisted of.
+- The model may only state numbers that appear in that month's evidence or classification. A failing field is retried once, then dropped.
+- Backfill one month: `python pipeline/briefs.py --period YYYY-MM` (6 model calls plus retries).

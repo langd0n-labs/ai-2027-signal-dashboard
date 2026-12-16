@@ -9,6 +9,11 @@ effort = "medium"
 # Ceiling per call, including thinking. The answer itself is a short JSON object.
 max_tokens = 4000
 
+# Briefs (pipeline/briefs.py) use the [llm] provider and model above.
+[briefs]
+# Ceiling per call, including thinking. A brief is a few short paragraphs of JSON.
+max_tokens = 3000
+
 # One section per signal. The definitions are drafts for the maintainer to review.
 # "accelerating" means moving toward the AI 2027 scenario.
 

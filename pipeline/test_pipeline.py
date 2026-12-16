@@ -146,6 +146,90 @@ class Overall(unittest.TestCase):
         self.assertEqual(json.loads(tmp.read_text())["overall"]["status"], "accelerating")
 
 
+class Briefs(unittest.TestCase):
+    """Briefs run from the real 2026-11 evidence and classifications, with the model mocked."""
+
+    def setUp(self):
+        import json
+        import briefs
+        from run import load_config
+        self.briefs = briefs
+        self.doc = json.loads(briefs.DATA.read_text())
+        self.config = load_config()
+        self.ev = briefs.evidence_loader(briefs.EVIDENCE)
+        self.calls, self.logs = [], []
+
+    def run_build(self, reply):
+        """reply(prompt, call_number) -> raw model output for a signal or monthly call."""
+        saved = self.briefs.classify
+
+        def fake(llm, prompt, system, schema, check):
+            self.calls.append(prompt)
+            return check(reply(prompt, len(self.calls))), "mock-model"
+        self.briefs.classify = fake
+        try:
+            return self.briefs.build("2026-11", self.doc, self.config["signals"], self.config["llm"], 100, self.ev, log=self.logs.append)
+        finally:
+            self.briefs.classify = saved
+
+    def good(self, prompt, n):
+        if prompt.startswith("Month:"):
+            ids = ("policy", "labor", "technology", "opinion", "economy")
+            return {"headline": "A quiet month.", "month_paragraph": "Federal Register documents fell from 31 to 22.",
+                    "signal_summaries": {i: "Mixed." for i in ids}, "across_signals": "Labor and the economy pull apart.",
+                    "watch_next": ["The December jobs report."]}
+        if "Signal: Labor market" in prompt:
+            return {"short_version": "Unemployment fell to 4.0.", "what_happened": "Claims were 181000.", "what_would_change": "A rise in layoffs."}
+        return {"short_version": "The reading holds.", "what_happened": "Little changed.", "what_would_change": "A clear shift."}
+
+    def test_six_calls_and_deterministic_parts(self):
+        brief, any_text = self.run_build(self.good)
+        self.assertEqual(len(self.calls), 6)
+        self.assertTrue(any_text)
+        self.assertEqual(self.logs, [])
+        labor = brief["signals"]["labor"]
+        self.assertEqual((labor["figures"][0]["label"], labor["figures"][0]["value"]), ("Unemployment rate (%)", 4.0))
+        self.assertEqual(labor["chart"], "Unemployment rate (%)")
+        self.assertTrue(labor["news"][0]["url"].startswith("https://news.ycombinator.com/"))
+        self.assertEqual({t["signal"] for t in brief["thin_evidence"]}, {"policy", "technology"})  # confidence <= 2
+
+    def test_invented_number_is_retried_then_dropped(self):
+        def bad(prompt, n):
+            out = self.good(prompt, n)
+            if "Signal: Labor market" in prompt:
+                out["what_happened"] = "Unemployment fell to 3.7 percent."  # 3.7 is not in the evidence
+            return out
+        brief, _ = self.run_build(bad)
+        labor = brief["signals"]["labor"]
+        self.assertIsNone(labor["what_happened"])
+        self.assertEqual(labor["short_version"], "Unemployment fell to 4.0.")
+        self.assertEqual(len(self.calls), 7)  # one retry
+        self.assertIn("3.7", " ".join(self.calls))  # the retry names the number
+        self.assertTrue(any("labor" in m and "what_happened" in m for m in self.logs))
+
+    def test_retry_can_succeed(self):
+        def flaky(prompt, n):
+            out = self.good(prompt, n)
+            if n == 1:
+                out["short_version"] = "Unemployment fell to 99."
+            return out
+        brief, _ = self.run_build(flaky)
+        self.assertEqual(brief["signals"]["policy"]["short_version"], "The reading holds.")
+        self.assertEqual(self.logs, [])
+
+    def test_failed_calls_leave_a_brief_without_model_text(self):
+        def boom(prompt, n):
+            raise RuntimeError("down")
+        brief, any_text = self.run_build(boom)
+        self.assertFalse(any_text)
+        self.assertIsNone(brief["monthly"])
+        self.assertTrue(brief["signals"]["labor"]["figures"])
+
+    def test_numbers(self):
+        from briefs import numbers
+        self.assertEqual(numbers("up 1,044 to $2.5T on 2026-11-04, 37.00"), {1044.0, 2.5, 2026.0, 11.0, 4.0, 37.0})
+
+
 class Ollama(unittest.TestCase):
     def call(self, content, **reply):
         import io, json
