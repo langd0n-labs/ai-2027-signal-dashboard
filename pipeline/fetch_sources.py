@@ -23,7 +23,7 @@ from functools import lru_cache
 USER_AGENT = "ai-2027-signal-dashboard (+https://github.com/langd0n-labs/ai-2027-signal-dashboard)"
 ALLOWED_HOSTS = {
     "www.federalregister.gov", "fred.stlouisfed.org", "arxiv.org", "epoch.ai",
-    "news.ycombinator.com", "blog.gdeltproject.org",
+    "news.ycombinator.com", "blog.gdeltproject.org", "huggingface.co", "en.wikipedia.org",
 }
 
 
@@ -38,12 +38,12 @@ def prev_month(period):
     return f"{year - 1}-12" if month == 1 else f"{year}-{month - 1:02d}"
 
 
-def get(url, retries=4, wait=10):
+def get(url, retries=4, wait=10, timeout=90):
     """GET with backoff on 429 and 5xx. GDELT throttles hard, so waits grow quickly."""
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = resp.read().decode("utf-8")
             # GDELT answers a throttled request with HTTP 200 and a plain-text notice.
             if body.startswith("Please limit requests"):
@@ -56,6 +56,11 @@ def get(url, retries=4, wait=10):
             if attempt == retries - 1:
                 raise
         time.sleep(wait * 2**attempt)
+
+
+# The newer sources are fast and reliable, so a failure should not stall a run for minutes.
+QUICK = {"retries": 2, "wait": 5, "timeout": 30}
+MAX_LINKS_PER_SOURCE = 2  # so one source cannot crowd the others out of run.py's link cap
 
 
 def result(source, lines, links, found):
@@ -71,7 +76,7 @@ def safe(source, fn, *args):
         out = fn(*args)
     except Exception as e:  # noqa: BLE001 - one source failing must not stop the others
         return {"source": source, "status": "failed", "lines": [f"{source}: unavailable for this period ({type(e).__name__})."], "links": []}
-    out["links"] = [link for link in out["links"] if allowed(link)]
+    out["links"] = [link for link in out["links"] if allowed(link)][:MAX_LINKS_PER_SOURCE]
     return out
 
 
@@ -93,27 +98,54 @@ def fred(series, period):
                   [{"title": f"FRED: {series['name']}", "url": url}], True)
 
 
-def federal_register(term, period):
-    """Count of Federal Register documents matching the term this month vs last month, plus top titles."""
+FR_TYPES = {"PRESDOCU": "presidential documents", "RULE": "final rules", "PRORULE": "proposed rules", "NOTICE": "notices"}
+FR_LISTED = 5  # titles listed per type this month; notices are counted but not listed
 
-    def query(p, per_page):
+
+def federal_register(term, period):
+    """Federal Register documents matching the term by document type, this month vs last month.
+
+    Presidential documents, final rules and proposed rules are listed by title and agency. Notices
+    are only counted: there are too many and they are mostly routine.
+    """
+
+    def query(p, doc_type, per_page):
         start, end = month_bounds(p)
         params = {
             "conditions[term]": term,
+            "conditions[type][]": doc_type,
             "conditions[publication_date][gte]": start.isoformat(),
             "conditions[publication_date][lte]": end.isoformat(),
             "order": "relevance",
             "per_page": per_page,
-            "fields[]": ["title", "html_url", "type", "agencies"],
+            "fields[]": ["title", "html_url", "agencies"],
         }
-        return json.loads(get("https://www.federalregister.gov/api/v1/documents.json?" + urllib.parse.urlencode(params, doseq=True)))
+        return json.loads(get("https://www.federalregister.gov/api/v1/documents.json?" + urllib.parse.urlencode(params, doseq=True), **QUICK))
 
-    now, before = query(period, 8), query(prev_month(period), 1)
-    docs = now.get("results", [])
-    lines = [f"Federal Register documents matching {term}: {now.get('count', 0)} this month, {before.get('count', 0)} the month before."]
-    lines += [f"- [{d.get('type', '')}] {d['title']} ({', '.join(a.get('name', '') for a in d.get('agencies') or [])})" for d in docs]
-    links = [{"title": d["title"], "url": d["html_url"]} for d in docs[:3]]
-    return result("Federal Register", lines, links, bool(docs))
+    def attempt(p, t, per_page):
+        """One type failing must not lose the others; None means unavailable."""
+        try:
+            return query(p, t, per_page)
+        except Exception:  # noqa: BLE001
+            return None
+
+    now = {t: attempt(period, t, FR_LISTED if t != "NOTICE" else 1) for t in FR_TYPES}
+    before = {t: attempt(prev_month(period), t, 1) for t in FR_TYPES}
+    if all(r is None for r in now.values()):
+        raise RuntimeError("Federal Register unavailable")
+    n = lambda r: "n/a" if r is None else r.get("count", 0)  # noqa: E731
+    counts = ", ".join(f"{name} {n(now[t])} (was {n(before[t])})" for t, name in FR_TYPES.items())
+    total = sum(r.get("count", 0) for r in now.values() if r)
+    lines = [f"Federal Register documents matching {term} this month (the month before in brackets), by type: {counts}. Total {total}."]
+    links = []
+    for t, name in FR_TYPES.items():
+        docs = (now[t] or {}).get("results", []) if t != "NOTICE" else []
+        if docs:
+            lines.append(f"Federal Register {name} this month:")
+        for d in docs:
+            lines.append(f"- {d['title']} ({', '.join(a.get('name', '') for a in d.get('agencies') or [])})")
+            links.append({"title": d["title"], "url": d["html_url"]})
+    return result("Federal Register", lines, links[:3], total > 0)
 
 
 HN_MIN_POINTS = 20
@@ -183,6 +215,100 @@ def epoch_models(period):
     return result("Epoch AI", lines, links, bool(now))
 
 
+def _arena_row(rows, day):
+    """The best-rated rank-1 row for a publish date."""
+    return max((r for r in rows if r["leaderboard_publish_date"][:10] == day), key=lambda r: r["rating"])
+
+
+def _arena_text(r, day):
+    return f"{r['model_name']} ({r['organization']}) rated {r['rating']:.1f} on {day}"
+
+
+ARENA_MAX_PAGES = 10
+
+
+def lmarena(config, period):
+    """Who held #1 on the LMArena overall leaderboard at the end of this month and last month, and every change of #1.
+
+    Arena ratings are relative to the models compared that month, so a change of #1 matters more
+    than a small rating move. Data: Hugging Face datasets-server, lmarena-ai/leaderboard-dataset (CC BY 4.0).
+    """
+    start, end = month_bounds(prev_month(period))[0], month_bounds(period)[1]
+    where = f"\"category\"='overall' AND \"rank\"=1 AND \"leaderboard_publish_date\">='{start}' AND \"leaderboard_publish_date\"<='{end}'"
+    rows = []
+    for page in range(ARENA_MAX_PAGES):
+        params = {"dataset": "lmarena-ai/leaderboard-dataset", "config": config, "split": "full", "where": where,
+                  "offset": len(rows), "length": 100}
+        data = json.loads(get("https://datasets-server.huggingface.co/filter?" + urllib.parse.urlencode(params), **QUICK))
+        rows += [r["row"] for r in data["rows"]]
+        if len(rows) >= data["num_rows_total"] or not data["rows"]:
+            break
+    else:
+        raise RuntimeError("LMArena: more rows than ARENA_MAX_PAGES pages")
+    label = {"text": "text", "webdev": "WebDev (agentic coding)"}.get(config, config)
+    days = sorted({r["leaderboard_publish_date"][:10] for r in rows})
+    this_days = [d for d in days if d[:7] == period]
+    last_days = [d for d in days if d[:7] == prev_month(period)]
+    lines = [f"LMArena {label} leaderboard, overall category, rank 1. Arena ratings are relative, so #1 changing hands matters more than small rating moves."]
+    lines.append("End of this month: " + (_arena_text(_arena_row(rows, this_days[-1]), this_days[-1]) if this_days else "no leaderboard published this month") + ".")
+    lines.append("End of last month: " + (_arena_text(_arena_row(rows, last_days[-1]), last_days[-1]) if last_days else "no leaderboard published last month") + ".")
+    holder = _arena_row(rows, last_days[-1])["model_name"] if last_days else None
+    changes = []
+    for d in this_days:
+        r = _arena_row(rows, d)
+        if not last_days and d == this_days[0]:
+            holder = r["model_name"]  # no baseline, so the first entry is not a change
+        if r["model_name"] != holder:
+            changes.append(f"- {d}: {r['model_name']} ({r['organization']}) took #1, rated {r['rating']:.1f}")
+            holder = r["model_name"]
+    if not last_days:
+        lines.append("No leaderboard last month, so changes of #1 cannot be judged.")
+    lines.append(f"Changes of #1 during this month: {len(changes)}." if changes else "No change of #1 during this month.")
+    lines += changes
+    return result("LMArena", lines, [{"title": "LMArena leaderboard dataset (CC BY 4.0)", "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"}], bool(this_days))
+
+
+@lru_cache(maxsize=1)
+def _research_use_rows():
+    return list(csv.DictReader(io.StringIO(get("https://epoch.ai/data/ai_research_use_monthly.csv", **QUICK))))
+
+
+def epoch_research_use(period):
+    """Share of examined papers that acknowledge AI use, this month vs last month, per preprint server.
+
+    Only field-level rows (empty subfield) are summed; subfield rows are already inside them.
+    """
+    rows = [r for r in _research_use_rows() if not r["subfield"] and r["examined"] and r["acknowledged"]]
+
+    def share(source, p):
+        sel = [r for r in rows if r["source"] == source and r["period"] == p]
+        examined = sum(int(r["examined"]) for r in sel)
+        return f"{100 * sum(int(r['acknowledged']) for r in sel) / examined:.1f}% of {examined} papers" if examined else "no data"
+
+    sources = sorted({r["source"] for r in rows})
+    lines = [f"Epoch AI: share of papers acknowledging AI use, {period} vs {prev_month(period)}:"]
+    lines += [f"- {s}: {share(s, period)} this month, {share(s, prev_month(period))} the month before." for s in sources]
+    found = any(r["period"] == period for r in rows)
+    return result("Epoch AI", lines, [{"title": "Epoch AI: AI use in research (CC BY 4.0)", "url": "https://epoch.ai/data/ai-research-use"}], found)
+
+
+def wikipedia(article, period):
+    """Monthly pageviews (all-access, users) of an English Wikipedia article: this month, last month, same month a year earlier."""
+    year, month = map(int, period.split("-"))
+    start = month_bounds(f"{year - 1}-{month:02d}")[0]
+    end = month_bounds(period)[1]
+    url = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/"
+           f"{urllib.parse.quote(article, safe='')}/monthly/{start:%Y%m%d}/{end:%Y%m%d}")
+    views = {i["timestamp"][:6]: i["views"] for i in json.loads(get(url, **QUICK)).get("items", [])}
+
+    def v(p):
+        n = views.get(p.replace("-", ""))
+        return "n/a" if n is None else f"{n:,}"
+
+    lines = [f"Wikipedia pageviews of '{article.replace('_', ' ')}': {v(period)} this month, {v(prev_month(period))} last month, {v(f'{year - 1}-{month:02d}')} in the same month a year earlier."]
+    return result("Wikipedia", lines, [{"title": f"Wikipedia: {article.replace('_', ' ')}", "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(article)}"}], period.replace("-", "") in views)
+
+
 def _month_avg(points, period):
     values = [p["value"] for p in points if p["date"][:6] == period.replace("-", "")]
     return sum(values) / len(values) if values else None
@@ -243,10 +369,16 @@ def collect(signal, period):
         parts.append(safe("FRED", fred, series, period))
     if signal.get("epoch_models"):
         parts.append(safe("Epoch AI", epoch_models, period))
+    if signal.get("epoch_research_use"):
+        parts.append(safe("Epoch AI", epoch_research_use, period))
+    for config in signal.get("lmarena", []):
+        parts.append(safe("LMArena", lmarena, config, period))
     if "arxiv" in signal:
         parts.append(safe("arXiv", arxiv, signal["arxiv"], period))
     if "gdelt" in signal:
         parts.append(safe("GDELT", gdelt, signal["gdelt"], period))
+    for article in signal.get("wikipedia", []):
+        parts.append(safe("Wikipedia", wikipedia, article, period))
     for q in signal.get("hn_queries", []):
         parts.append(safe("Hacker News", hn, q, period))
     return parts
