@@ -81,10 +81,69 @@ class Sources(unittest.TestCase):
 
 
 def good_doc():
-    return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy"}], "entries": [{
+    from overall import overall_for
+    o = overall_for(["unclear"])
+    return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy"}],
+            "overall": {"period": "2026-04", **o}, "overall_by_period": {"2026-04": o}, "entries": [{
         "signal": "policy", "period": "2026-04", "status": "unclear", "justification": "Mixed.", "confidence": 2,
         "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}], "provider": "anthropic",
         "model": "m", "run": "backfill", "classified_at": "2026-10-09T00:00:00Z"}]}
+
+
+class Overall(unittest.TestCase):
+    def test_margin_of_two(self):
+        from overall import overall_for
+        for statuses, want in (
+            (["accelerating"] * 3 + ["stabilizing", "unclear"], "accelerating"),
+            (["stabilizing"] * 2 + ["unclear"] * 3, "stabilizing"),
+            (["accelerating"] * 2 + ["stabilizing", "unclear", "unclear"], "unclear"),  # lead of 1
+            (["accelerating", "stabilizing"] + ["unclear"] * 3, "unclear"),
+            (["accelerating"] * 5, "accelerating"),
+        ):
+            self.assertEqual(overall_for(statuses)["status"], want, statuses)
+        self.assertEqual(overall_for(["accelerating"] * 3 + ["stabilizing", "unclear"])["justification"],
+                         "3 accelerating, 1 stabilizing, 1 unclear: accelerating leads by 2.")
+
+    def test_needs_all_signals(self):
+        from overall import newest, overall_by_period
+        entries = [entry("policy", "2026-04", "accelerating"), entry("labor", "2026-04", "accelerating"),
+                   entry("policy", "2026-05", "accelerating")]
+        history = overall_by_period(entries, ["policy", "labor"])
+        self.assertEqual(history["2026-04"]["status"], "accelerating")
+        self.assertIsNone(history["2026-05"])
+        self.assertIsNone(newest(history))  # the newest month is incomplete
+
+    def test_real_data(self):
+        import json
+        from pathlib import Path
+        from overall import overall_by_period
+        from run import load_config
+        doc = json.loads((Path(__file__).resolve().parents[1] / "data" / "signals.json").read_text())
+        history = overall_by_period(doc["entries"], [s["id"] for s in load_config()["signals"]])
+        self.assertEqual({p: o["status"] for p, o in history.items()}, {
+            "2026-04": "accelerating", "2026-05": "unclear", "2026-06": "accelerating", "2026-07": "unclear",
+            "2026-08": "unclear", "2026-09": "unclear", "2026-10": "unclear", "2026-11": "unclear"})
+        self.assertEqual(doc["overall_by_period"], history)
+        self.assertEqual(doc["overall"]["period"], "2026-11")
+
+    def test_check_data_catches_stale_overall(self):
+        doc = good_doc()
+        doc["overall_by_period"] = {"2026-04": None}
+        self.assertIn("overall_by_period", " ".join(problems(doc)))
+
+    def test_overall_only_flag_calls_nothing(self):
+        import json, tempfile
+        from pathlib import Path
+        import run
+        tmp = Path(tempfile.mkdtemp()) / "signals.json"
+        tmp.write_text(json.dumps({"entries": [entry(i, "2026-04", "accelerating") for i in
+                                               ("policy", "labor", "technology", "opinion", "economy")]}))
+        saved, run.DATA = run.DATA, tmp
+        try:
+            self.assertEqual(run.main(["--overall-only"]), 0)
+        finally:
+            run.DATA = saved
+        self.assertEqual(json.loads(tmp.read_text())["overall"]["status"], "accelerating")
 
 
 class Ollama(unittest.TestCase):

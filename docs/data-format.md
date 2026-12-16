@@ -8,7 +8,8 @@ The pipeline writes this file and the site reads it. Change the format only in a
   "updated": "2026-10-05T12:00:00Z",
   "sample": false,
   "period": "month",
-  "overall": null,
+  "overall": { "period": "2026-09", "status": "unclear", "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed." },
+  "overall_by_period": { "2026-09": { "status": "unclear", "justification": "..." } },
   "signals": [
     { "id": "policy", "name": "Policy", "accelerating": "...", "stabilizing": "..." }
   ],
@@ -35,7 +36,8 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `updated` | When the pipeline last wrote the file (UTC). |
 | `sample` | `true` while the file holds hand-written sample data. The site shows a banner. The first real run removes all sample entries. |
 | `period` | Length of one period. Only `"month"` is used. |
-| `overall` | The overall reading. `null` until its definition is decided. |
+| `overall` | The newest month's entry of `overall_by_period`, with its `period`. `null` if that month has no overall. |
+| `overall_by_period` | One entry per month in `entries`: `{status, justification}`, or `null` when not all signals have a reading that month. Computed by `pipeline/overall.py`: accelerating if accelerating minus stabilizing is at least 2, stabilizing if the reverse, otherwise unclear. No model call. `pipeline/check_data.py` recomputes it and fails on a mismatch. |
 | `signals` | The signals and their definitions, copied from `pipeline/config.toml` on every run. |
 | `entries[].period` | The month classified, `YYYY-MM`. A signal can have no entry for a month: the site shows "no reading". |
 | `entries[].status` | `accelerating`, `stabilizing` or `unclear`. |

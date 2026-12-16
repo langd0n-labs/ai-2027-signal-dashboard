@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from classify_signals import MAX_JUSTIFICATION, STATUSES
 from fetch_sources import ALLOWED_HOSTS
+from overall import newest, overall_by_period
 
 PERIOD = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 ENTRY_KEYS = {"signal", "period", "status", "justification", "confidence", "sources", "provider", "model", "run", "classified_at"}
@@ -56,6 +57,11 @@ def problems(doc):
             url = link.get("url", "")
             if urlsplit(url).scheme != "https" or urlsplit(url).hostname not in ALLOWED_HOSTS:
                 out.append(f"{where}: source link not on an allowed host: {url!r}")
+    expected = overall_by_period(entries, [s.get("id") for s in doc.get("signals", [])])
+    if doc.get("overall_by_period") != expected:
+        out.append("overall_by_period does not match the entries (run: python pipeline/run.py --overall-only)")
+    if doc.get("overall") != newest(expected):
+        out.append("overall is not the newest month's overall")
     return out
 
 

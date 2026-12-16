@@ -113,7 +113,7 @@ function statusLine(status) {
     el("span", { text: STATUS[status].label }));
 }
 
-// Overall dial. `overall` is null until the aggregate rule is defined.
+// Overall dial. `overall` is null when the newest month lacks a reading for some signal.
 function renderOverall(overall) {
   const box = document.getElementById("overall");
   box.replaceChildren();
@@ -123,10 +123,11 @@ function renderOverall(overall) {
   if (status) {
     box.dataset.status = status;
     body.append(statusLine(status));
+    if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
   } else {
-    body.append(el("p", { text: "Not defined yet" }));
-    body.append(el("p", { class: "note", text: "The overall reading will be defined after the five signals have produced real data." }));
+    body.append(el("p", { text: "No reading" }));
+    body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
   box.append(dial(status, dialLabel("Overall", status)), body);
 }
