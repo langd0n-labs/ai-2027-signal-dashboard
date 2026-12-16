@@ -157,7 +157,7 @@ def federal_register(term, period):
             return None
 
     now = {t: attempt(period, t, FR_LISTED if t != "NOTICE" else 1) for t in FR_TYPES}
-    before = {t: attempt(prev_month(period), t, 1) for t in FR_TYPES}
+    before = {t: attempt(prev_period(period), t, 1) for t in FR_TYPES}
     if all(r is None for r in now.values()):
         raise RuntimeError("Federal Register unavailable")
     n = lambda r: "n/a" if r is None else r.get("count", 0)  # noqa: E731
