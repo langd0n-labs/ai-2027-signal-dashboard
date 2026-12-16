@@ -415,6 +415,25 @@ class Briefs(unittest.TestCase):
         self.assertEqual(numbers("tone -0.382 and 3-5"), {-0.382, 3.0, 5.0})
         self.assertEqual(self.briefs.ungrounded([("a", "fell 3"), ("b", "fell to -3")], "evidence: -3 and 4"), {"a": [3.0]})
 
+    def test_custom_prompt_schema_and_check_reach_every_provider(self):
+        import os
+        from unittest import mock
+        import classify_signals as cs
+        sent = []
+
+        def fake_post(url, body, headers=None):
+            sent.append(body)
+            return {"model": "m", "choices": [{"message": {"content": '{"x": 1}'}, "finish_reason": "stop"}],
+                    "message": {"content": '{"x": 1}'}, "done_reason": "stop"}
+        schema = {"type": "object", "properties": {"x": {"type": "integer"}}}
+        with mock.patch.object(cs, "_post_json", fake_post), mock.patch.dict(os.environ, {"LLM_API_KEY": "k"}):
+            for provider in ("openai", "ollama"):
+                llm = {"provider": provider, "model": "m", "max_tokens": 100, "effort": "low", "base_url": "https://x.example/v1"}
+                out, _ = cs.classify(llm, "p", system="MY SYSTEM", schema=schema, check=lambda r: {"checked": r["x"]})
+                self.assertEqual(out, {"checked": 1})
+                self.assertEqual(sent[-1]["messages"][0]["content"], "MY SYSTEM")
+                self.assertIn(schema, (sent[-1].get("format"), (sent[-1].get("response_format") or {}).get("json_schema", {}).get("schema")))
+
     def test_ai_2027_is_allowed(self):
         brief, _ = self.run_build(lambda prompt, n: {**self.good(prompt, n), **({} if prompt.startswith("Month:") else {"short_version": "Toward AI 2027."})})
         self.assertEqual(brief["signals"]["policy"]["short_version"], "Toward AI 2027.")
