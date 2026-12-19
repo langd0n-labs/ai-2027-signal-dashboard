@@ -161,6 +161,8 @@ a:hover { color: var(--accent); }
 
 /* Briefs */
 .brief { max-width: 46em; padding: 32px 0 0; }
+.ai-caveat { max-width: 46em; margin: 24px 0 0; padding: 10px 14px; border: 1px solid var(--accent); background: var(--surface); font-size: 0.9rem; }
+.ai-caveat + .brief { padding-top: 20px; }
 .brief h1 { font: 500 clamp(1.8rem, 4vw, 2.5rem)/1.15 var(--serif); margin: 0 0 14px; }
 .eyebrow { font: 600 0.8rem/1 var(--sans); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 10px; }
 .brief-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
