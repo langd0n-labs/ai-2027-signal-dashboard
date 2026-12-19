@@ -3,7 +3,11 @@
   "updated": "2026-12-11T07:01:57Z",
   "sample": false,
   "period": "month",
-  "overall": null,
+  "overall": {
+    "period": "2026-11",
+    "status": "unclear",
+    "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+  },
   "signals": [
     {
       "id": "policy",
@@ -1501,5 +1505,39 @@
       "run": "scheduled",
       "classified_at": "2026-12-11T07:01:57Z"
     }
-  ]
+  ],
+  "overall_by_period": {
+    "2026-04": {
+      "status": "accelerating",
+      "justification": "4 accelerating, 1 stabilizing, 0 unclear: accelerating leads by 3."
+    },
+    "2026-05": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-06": {
+      "status": "accelerating",
+      "justification": "3 accelerating, 1 stabilizing, 1 unclear: accelerating leads by 2."
+    },
+    "2026-07": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-08": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-09": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-10": {
+      "status": "unclear",
+      "justification": "1 accelerating, 1 stabilizing, 3 unclear: accelerating and stabilizing are level; a lead of 2 is needed."
+    },
+    "2026-11": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    }
+  }
 }
