@@ -415,6 +415,16 @@ class Briefs(unittest.TestCase):
         self.assertEqual(numbers("tone -0.382 and 3-5"), {-0.382, 3.0, 5.0})
         self.assertEqual(self.briefs.ungrounded([("a", "fell 3"), ("b", "fell to -3")], "evidence: -3 and 4"), {"a": [3.0]})
 
+    def test_grounding_ignores_date_parts_and_instructions(self):
+        u = self.briefs.ungrounded
+        prompt = "Gitbook Breached (165 points, 2026-11-03). Claims 181000."
+        self.assertEqual(u([("a", "On November 3 claims rose.")], prompt), {"a": [3.0]})  # 3 is only a day in a date
+        self.assertEqual(u([("a", "In November 2026, 165 points.")], prompt), {})  # a date's year counts
+        self.assertEqual(u([("a", "On 2026-11-03.")], prompt), {})
+        self.assertEqual(u([("a", "By 2026-11-30.")], prompt), {"a": ["2026-11-30"]})
+        self.assertEqual(u([("a", "Toward AI 2027.")], prompt), {})
+        self.assertEqual(u([("a", "Up 300 points.")], prompt), {"a": [300.0]})  # 300 is a limit in the instructions, not evidence
+
     def test_custom_prompt_schema_and_check_reach_every_provider(self):
         import os
         from unittest import mock

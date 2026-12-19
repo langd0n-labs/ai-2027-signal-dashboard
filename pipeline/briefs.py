@@ -10,7 +10,10 @@ charts, headlines and the thin-evidence list are computed here from the evidence
 A failure is logged and leaves that part of the brief empty; the exit code is 0 unless the arguments are bad.
 
 Grounding: every number in model-written text must appear in the prompt the model was given (that
-month's evidence and classification). A failing field is retried once, then dropped.
+month's evidence and classification), not in the instructions. A date must appear as that date; the
+day and month inside a date do not count as numbers the model may use. A failing field is retried
+once, then dropped. This catches invented figures; it cannot tell whether a real figure is attached to
+the right fact, so the site marks every model-written block as unreviewed.
 """
 
 import argparse
@@ -35,12 +38,22 @@ def numbers(text):
     return {float(n.replace(",", "")) for n in NUMBER.findall(text)}
 
 
+DATE = re.compile(r"(?<![\w-])\d{4}-\d{2}(?:-\d{2})?(?![\w-])")
+SCENARIO_YEAR = 2027.0  # "AI 2027" is the scenario's name, not a figure
+
+
 def ungrounded(texts, prompt):
-    """{path: [numbers]} for each text containing a number that is not in the prompt (which includes the system prompt)."""
-    known = numbers(prompt)
+    """{path: [numbers or dates]} for each text containing a number or date that is not in the prompt.
+
+    Pass the user prompt only: numbers in the instructions (character limits) are not evidence. Dates are
+    matched whole, so the day and month inside "2026-11-03" do not make 3 or 11 a known number; a date's
+    year does count, so "November 2026" passes."""
+    dates = set(DATE.findall(prompt))
+    known = numbers(DATE.sub(" ", prompt)) | {float(d[:4]) for d in dates} | {SCENARIO_YEAR}
     bad = {}
     for path, text in texts:
-        extra = sorted(n for n in numbers(text) if n not in known)
+        extra = sorted(n for n in numbers(DATE.sub(" ", text)) if n not in known)
+        extra += sorted(d for d in set(DATE.findall(text)) if d not in dates)
         if extra:
             bad[path] = extra
     return bad
@@ -158,12 +171,12 @@ def generate(llm, prompt, system, schema, check, what, log):
         except Exception as e:  # noqa: BLE001 - a brief must never fail the run
             log(f"{what}: {type(e).__name__}: {e}")
             continue
-        bad = ungrounded(texts(out), prompt + "\n" + system)
+        bad = ungrounded(texts(out), prompt)
         if not bad:
             return out, served
         last = out, served, bad
         feedback = "\n\nYour previous answer contained numbers that are not in the evidence: " + \
-            "; ".join(f"{', '.join(f'{n:g}' for n in v)} (in {k})" for k, v in bad.items()) + \
+            "; ".join(f"{', '.join(n if isinstance(n, str) else f'{n:g}' for n in v)} (in {k})" for k, v in bad.items()) + \
             ". Rewrite it without them."
     if last is None:
         return None
