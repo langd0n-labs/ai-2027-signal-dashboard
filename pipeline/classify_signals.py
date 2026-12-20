@@ -1,4 +1,6 @@
-"""Ask the configured LLM to classify one signal for one month from the collected evidence."""
+"""Ask the configured LLM to classify one signal for one month from the collected evidence.
+
+classify() also serves the weekly developments (weekly.py), which pass their own system prompt, schema and check."""
 
 STATUSES = ("accelerating", "stabilizing", "unclear", "no_change")
 MAX_JUSTIFICATION = 400  # characters; the prompt asks for at most 300
@@ -66,8 +68,8 @@ def validate(result):
 
 
 def classify(llm, prompt, system=SYSTEM, schema=SCHEMA, check=validate):
-    """Return (validated result, model that served it). Only the providers below are implemented.
-    briefs.py passes its own system prompt, schema and check; the call path is shared."""
+    """Return (checked result, model that served it). Only the providers below are implemented.
+    weekly.py and briefs.py pass their own system prompt, schema and check; the call path is shared."""
     if llm["provider"] == "anthropic":
         return _anthropic(llm, prompt, system, schema, check)
     if llm["provider"] == "ollama":

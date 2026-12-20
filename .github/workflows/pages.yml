@@ -5,7 +5,7 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "data/signals.json", "data/briefs/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "data/signals.json", "data/briefs/**", "data/weekly.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,12 +22,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Copy site/ but replace its data symlink with only signals.json, so data/evidence/ is not published (data/briefs is copied).
+      # Copy site/ but replace its data symlink with only signals.json, weekly.json and briefs/, so data/evidence/ is not published.
       - name: Build
         run: |
           cp -R site _site
           rm _site/data && mkdir _site/data && cp data/signals.json _site/data/
           if [ -d data/briefs ]; then cp -R data/briefs _site/data/; fi
+          if [ -f data/weekly.json ]; then cp data/weekly.json _site/data/; fi # absent until the first weekly update
           touch _site/.nojekyll
       - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:

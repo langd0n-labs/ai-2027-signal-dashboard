@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: update-signals
+  group: data-update # shared with update_weekly.yml: one data PR at a time, or the second is out of date with main
 
 jobs:
   update:
