@@ -21,22 +21,22 @@ max_tokens = 3000
 # The monthly brief writes more text.
 monthly_max_tokens = 6000
 
-# One section per signal. The definitions are drafts for the maintainer to review.
+# One section per signal. The definitions were reviewed by the maintainer on 2026-12-20 (#18).
 # "accelerating" means moving toward the AI 2027 scenario.
 
 [[signals]]
 id = "policy"
 name = "Policy"
-accelerating = "Policy moves that speed the race or loosen oversight: deregulation, preemption of state AI laws, national-security race framing, public compute buildouts."
-stabilizing = "Binding rules that slow or steer deployment: safety requirements, labor protections, algorithmic-management laws, UBI pilots."
+accelerating = "Policy that speeds the race or loosens oversight: deregulation, preemption of state AI laws, national-security or US–China race framing, chip and compute buildouts."
+stabilizing = "Binding rules that slow or steer frontier AI development: safety and evaluation requirements, compute or licensing thresholds, enforceable transparency rules, and impactful international agreements."
 federal_register = "\"artificial intelligence\""
 hn_queries = ["AI regulation", "AI bill", "AI executive order"]
 
 [[signals]]
 id = "labor"
 name = "Labor market"
-accelerating = "Layoffs attributed to AI rise, unemployment or claims climb, and hiring falls, especially in white-collar and entry-level work."
-stabilizing = "Labor data hold steady or improve, and layoffs are not being attributed to AI."
+accelerating = "Evidence that AI is displacing work: layoffs or hiring freezes credibly attributed to AI, or weakness concentrated in AI-exposed jobs such as software, customer support and other entry-level white-collar work. A company's own statement that AI caused its layoffs is weak evidence by itself, because firms may credit AI for cuts made for other reasons. A broad rise in unemployment for other reasons, such as a recession, does not count by itself."
+stabilizing = "Employment in AI-exposed jobs holds steady or improves, and few layoffs are attributed to AI."
 fred = [
   { id = "UNRATE", name = "Unemployment rate (%)" },
   { id = "ICSA", name = "Initial jobless claims (weekly)" },
@@ -48,8 +48,8 @@ hn_queries = ["AI layoffs", "replaced by AI", "entry-level jobs AI"]
 [[signals]]
 id = "technology"
 name = "Technology"
-accelerating = "Frontier capability jumps, especially in autonomous agents and AI doing AI research, faster releases, and more training compute."
-stabilizing = "Benchmarks plateau, releases slow, or compute and energy limits bite."
+accelerating = "Frontier capability advances at or above the recent trend, especially agents completing longer tasks on their own and AI speeding up coding and AI research. Training compute keeps growing fast. More model releases alone do not count."
+stabilizing = "Capability gains fall below the recent trend: benchmarks plateau, frontier progress stalls, or limits on compute, energy, chips or data start to bite."
 epoch_models = true
 epoch_research_use = true
 lmarena = ["text", "webdev"]
@@ -59,8 +59,8 @@ hn_queries = ["AI model release", "AI agents", "AI benchmark"]
 [[signals]]
 id = "opinion"
 name = "Public opinion"
-accelerating = "AI becomes a top public concern: rising coverage, more negative tone, protests, AI as an election issue."
-stabilizing = "Public attention and alarm about AI hold steady or fall."
+accelerating = "Public concern about AI grows: polls show more worry or disapproval, AI gains weight as a political issue, or protests and organized opposition grow. Rising news coverage or a more negative tone supports this but is weaker evidence, because coverage also spikes around product launches."
+stabilizing = "Public concern holds steady or falls: polls show no rise in worry, and AI stays a minor political issue."
 gdelt = "\"artificial intelligence\" sourcelang:english"
 wikipedia = ["Artificial_intelligence", "AI_safety", "Technological_unemployment", "Existential_risk_from_artificial_intelligence"]
 hn_queries = ["AI backlash", "AI poll", "AI protest"]
@@ -68,8 +68,8 @@ hn_queries = ["AI backlash", "AI poll", "AI protest"]
 [[signals]]
 id = "economy"
 name = "Economy"
-accelerating = "Productivity outpaces wages, labor's share of income falls, and AI investment surges."
-stabilizing = "Wages keep pace with productivity and labor's share holds."
+accelerating = "Money and output shift toward AI: AI investment surges (data centers, chips, AI company revenue and capital spending), or productivity pulls ahead of wages and labor's share of income falls in ways tied to AI. A move that matches the ordinary business cycle does not count by itself."
+stabilizing = "AI investment levels off or pulls back, while wages keep pace with productivity and labor's share holds."
 fred = [
   { id = "OPHNFB", name = "Labor productivity, output per hour (index, quarterly)" },
   { id = "LES1252881600Q", name = "Real median weekly earnings (1982-84 dollars, quarterly)" },
