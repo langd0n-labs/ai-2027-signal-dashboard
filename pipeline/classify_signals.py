@@ -68,7 +68,8 @@ def validate(result):
 
 
 def classify(llm, prompt, system=SYSTEM, schema=SCHEMA, check=validate):
-    """Return (checked result, model that served it). Only the providers below are implemented."""
+    """Return (checked result, model that served it). Only the providers below are implemented.
+    weekly.py and briefs.py pass their own system prompt, schema and check; the call path is shared."""
     if llm["provider"] == "anthropic":
         return _anthropic(llm, prompt, system, schema, check)
     if llm["provider"] == "ollama":
@@ -125,13 +126,13 @@ def _ollama(llm, prompt, system, schema, check):
     host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
     if "://" not in host:
         host = "http://" + host
-    num_ctx = 8192  # Ollama's default window (2048-4096) silently drops the start of a longer prompt, i.e. the instructions
+    num_ctx = llm.get("ollama_num_ctx", 8192)  # Ollama's default window (2048-4096) silently drops the start of a longer prompt, i.e. the instructions
     body = {
         "model": llm["model"],
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "format": schema,  # Ollama constrains the output to this JSON Schema
         "stream": False,
-        "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": min(llm["max_tokens"], 1024)},
+        "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": min(llm["max_tokens"], llm.get("ollama_cap", 1024))},
     }
     reply = _post_json(f"{host}/api/chat", body)
     if reply.get("prompt_eval_count", 0) >= num_ctx - body["options"]["num_predict"]:
