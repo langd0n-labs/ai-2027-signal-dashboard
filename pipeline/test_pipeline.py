@@ -2,9 +2,9 @@
 
 import unittest
 
-from check_data import problems
+from check_data import problems, weekly_problems
 from classify_signals import build_prompt, validate
-from fetch_sources import _month_avg, allowed, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, safe, wikipedia
+from fetch_sources import _period_avg, allowed, bounds, collect, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, prev_period, safe, wikipedia
 from run import last_complete_month, merge, month, months
 
 SIGNALS = [{"id": i, "name": i, "accelerating": "a", "stabilizing": "s"} for i in ("policy", "labor")]
@@ -60,10 +60,10 @@ class Validate(unittest.TestCase):
 
 
 class Gdelt(unittest.TestCase):
-    def test_month_avg(self):
+    def test_period_avg(self):
         pts = [{"date": "20260401T000000Z", "value": 1.0}, {"date": "20260402T000000Z", "value": 3.0}, {"date": "20260301T000000Z", "value": 9}]
-        self.assertEqual(_month_avg(pts, "2026-04"), 2.0)
-        self.assertIsNone(_month_avg(pts, "2026-05"))
+        self.assertEqual(_period_avg(pts, "2026-04"), 2.0)
+        self.assertIsNone(_period_avg(pts, "2026-05"))
 
 
 class Sources(unittest.TestCase):
@@ -161,6 +161,13 @@ class NewSources(unittest.TestCase):
         out = self.run_with(federal_register, body, "ai", "2026-11")
         self.assertIn("final rules n/a (was n/a)", out["lines"][0])
         self.assertIn("notices 2 (was 2)", out["lines"][0])
+
+    def test_federal_register_for_a_week_uses_week_dates_and_wording(self):
+        seen = []
+        out = self.run_with(federal_register, lambda url: seen.append(url) or {"count": 1, "results": []}, "ai", "2026-W43")
+        self.assertIn("this week (the week before in brackets)", out["lines"][0])
+        self.assertTrue(any("2026-10-19" in u and "2026-10-25" in u for u in seen))
+        self.assertTrue(any("2026-10-12" in u and "2026-10-18" in u for u in seen))
 
     def test_epoch_research_use_sums_field_rows_only(self):
         csv_text = "source,field,subfield,period,examined,acknowledged,acknowledged_v1\n" + "\n".join([
@@ -294,6 +301,216 @@ class Overall(unittest.TestCase):
         self.assertEqual(json.loads(tmp.read_text())["overall"]["status"], "accelerating")
 
 
+IDS = ("policy", "labor", "technology", "opinion", "economy")
+HN = "https://news.ycombinator.com/item?id=1"
+EVIDENCE_2026_11 = {
+    "policy": 'Signal: Policy\nMonth: 2026-11\n\nEvidence:\nFederal Register documents matching "artificial intelligence": 22 this month, 31 the month before.',
+    "labor": ("Signal: Labor market\nMonth: 2026-11\n\nEvidence:\n"
+              "FRED UNRATE, Unemployment rate (%). Observations by date: 2026-09-01: 4.1, 2026-10-01: 4.1, 2026-11-01: 4.0\n"
+              "FRED ICSA, Initial jobless claims (weekly). Observations by date: 2026-11-21: 191000, 2026-11-28: 181000\n"
+              "Relevant Hacker News stories matching 'AI layoffs' this month, 20+ points (headlines, not a measure of volume):\n"
+              "- Gitbook Breached (165 points, 2026-11-03)"),
+    "technology": "Signal: Technology\nMonth: 2026-11\n\nEvidence:\nEpoch AI notable models published: 5 this month, 8 the month before.",
+    "opinion": ("Signal: Public opinion\nMonth: 2026-11\n\nEvidence:\nGDELT average tone of worldwide news coverage matching \"x\" "
+                "(negative is more negative): -0.382 this month, 0.275 the month before."),
+    "economy": "Signal: Economy\nMonth: 2026-11\n\nEvidence:\nFRED CES0500000003, Average hourly earnings, private (dollars). Observations by date: 2026-10-01: 38.02, 2026-11-01: 38.10",
+}
+
+
+def brief_doc():
+    conf = {"policy": 2, "technology": 2}
+    entries = [{"signal": i, "period": p, "status": "unclear", "confidence": conf.get(i, 4), "justification": "Mixed.",
+                "sources": [{"title": "Gitbook Breached", "url": HN}] if i == "labor" else []}
+               for i in IDS for p in ("2026-10", "2026-11")]
+    return {"entries": entries, "overall_by_period": {}}
+
+
+class Briefs(unittest.TestCase):
+    """Briefs run from a small fixture, with the model mocked."""
+
+    def setUp(self):
+        import briefs
+        from run import load_config
+        self.briefs = briefs
+        self.doc = brief_doc()
+        self.config = load_config()
+        self.ev = lambda p: EVIDENCE_2026_11 if p == "2026-11" else None
+        self.calls, self.logs = [], []
+
+    def run_build(self, reply):
+        """reply(prompt, call_number) -> raw model output for a signal or monthly call."""
+        saved = self.briefs.classify
+
+        def fake(llm, prompt, system, schema, check):
+            self.calls.append(prompt)
+            return check(reply(prompt, len(self.calls))), "mock-model"
+        self.briefs.classify = fake
+        try:
+            return self.briefs.build("2026-11", self.doc, self.config["signals"], self.config["llm"], (100, 200), self.ev, log=self.logs.append)
+        finally:
+            self.briefs.classify = saved
+
+    def good(self, prompt, n):
+        if prompt.startswith("Month:"):
+            return {"headline": "A quiet month.", "month_paragraph": "Federal Register documents fell from 31 to 22.",
+                    "signal_summaries": {i: "Mixed." for i in IDS}, "across_signals": "Labor and the economy pull apart.",
+                    "watch_next": ["The December jobs report."]}
+        if "Signal: Labor market" in prompt:
+            return {"short_version": "Unemployment fell to 4.0.", "what_happened": "Claims were 181000.", "what_would_change": "A rise in layoffs."}
+        return {"short_version": "The reading holds.", "what_happened": "Little changed.", "what_would_change": "A clear shift."}
+
+    def test_six_calls_and_deterministic_parts(self):
+        brief, any_text = self.run_build(self.good)
+        self.assertEqual(len(self.calls), 6)
+        self.assertTrue(any_text)
+        self.assertEqual(self.logs, [])
+        labor = brief["signals"]["labor"]
+        self.assertEqual((labor["figures"][0]["label"], labor["figures"][0]["value"]), ("Unemployment rate (%)", 4.0))
+        self.assertEqual(labor["chart"], "Unemployment rate (%)")
+        self.assertEqual(labor["news"][0]["url"], HN)
+        self.assertEqual({t["signal"] for t in brief["thin_evidence"]}, {"policy", "technology"})  # confidence <= 2
+
+    def test_invented_number_is_retried_then_dropped(self):
+        def bad(prompt, n):
+            out = self.good(prompt, n)
+            if "Signal: Labor market" in prompt:
+                out["what_happened"] = "Unemployment fell to 3.7 percent."  # 3.7 is not in the evidence
+            return out
+        brief, _ = self.run_build(bad)
+        labor = brief["signals"]["labor"]
+        self.assertIsNone(labor["what_happened"])
+        self.assertEqual(labor["short_version"], "Unemployment fell to 4.0.")
+        self.assertEqual(len(self.calls), 7)  # one retry
+        self.assertIn("3.7", " ".join(self.calls))  # the retry names the number
+        self.assertTrue(any("labor" in m and "what_happened" in m for m in self.logs))
+
+    def test_monthly_invented_number_is_dropped(self):
+        def bad(prompt, n):
+            out = self.good(prompt, n)
+            if prompt.startswith("Month:"):
+                out["signal_summaries"]["labor"] = "Claims fell 12 percent."
+                out["watch_next"] = ["The December jobs report.", "A vote on 99 bills."]
+            return out
+        brief, _ = self.run_build(bad)
+        m = brief["monthly"]
+        self.assertNotIn("labor", m["signal_summaries"])
+        self.assertEqual(m["watch_next"], ["The December jobs report."])
+        self.assertEqual(m["headline"], "A quiet month.")
+        self.assertEqual(len(self.calls), 7)
+
+    def test_retry_can_succeed(self):
+        def flaky(prompt, n):
+            out = self.good(prompt, n)
+            if n == 1:
+                out["short_version"] = "Unemployment fell to 99."
+            return out
+        brief, _ = self.run_build(flaky)
+        self.assertEqual(brief["signals"]["policy"]["short_version"], "The reading holds.")
+        self.assertEqual(self.logs, [])
+
+    def test_failed_calls_leave_a_brief_without_model_text(self):
+        def boom(prompt, n):
+            raise RuntimeError("down")
+        brief, any_text = self.run_build(boom)
+        self.assertFalse(any_text)
+        self.assertIsNone(brief["monthly"])
+        self.assertTrue(brief["signals"]["labor"]["figures"])
+
+    def test_numbers(self):
+        from briefs import numbers
+        self.assertEqual(numbers("up 1,044 to $2.5T on 2026-11-04, 37.00"), {1044.0, 2.5, 2026.0, 11.0, 4.0, 37.0})
+        self.assertEqual(numbers("tone -0.382 and 3-5"), {-0.382, 3.0, 5.0})
+        self.assertEqual(self.briefs.ungrounded([("a", "fell 3"), ("b", "fell to -3")], "evidence: -3 and 4"), {"a": [3.0]})
+
+    def test_grounding_ignores_date_parts_and_instructions(self):
+        u = self.briefs.ungrounded
+        prompt = "Gitbook Breached (165 points, 2026-11-03). Claims 181000."
+        self.assertEqual(u([("a", "On November 3 claims rose.")], prompt), {"a": [3.0]})  # 3 is only a day in a date
+        self.assertEqual(u([("a", "In November 2026, 165 points.")], prompt), {})  # a date's year counts
+        self.assertEqual(u([("a", "On 2026-11-03.")], prompt), {})
+        self.assertEqual(u([("a", "By 2026-11-30.")], prompt), {"a": ["2026-11-30"]})
+        self.assertEqual(u([("a", "Toward AI 2027.")], prompt), {})
+        self.assertEqual(u([("a", "Up 300 points.")], prompt), {"a": [300.0]})  # 300 is a limit in the instructions, not evidence
+
+    def test_custom_prompt_schema_and_check_reach_every_provider(self):
+        import os
+        from unittest import mock
+        import classify_signals as cs
+        sent = []
+
+        def fake_post(url, body, headers=None):
+            sent.append(body)
+            return {"model": "m", "choices": [{"message": {"content": '{"x": 1}'}, "finish_reason": "stop"}],
+                    "message": {"content": '{"x": 1}'}, "done_reason": "stop"}
+        schema = {"type": "object", "properties": {"x": {"type": "integer"}}}
+        with mock.patch.object(cs, "_post_json", fake_post), mock.patch.dict(os.environ, {"LLM_API_KEY": "k"}):
+            for provider in ("openai", "ollama"):
+                llm = {"provider": provider, "model": "m", "max_tokens": 100, "effort": "low", "base_url": "https://x.example/v1"}
+                out, _ = cs.classify(llm, "p", system="MY SYSTEM", schema=schema, check=lambda r: {"checked": r["x"]})
+                self.assertEqual(out, {"checked": 1})
+                self.assertEqual(sent[-1]["messages"][0]["content"], "MY SYSTEM")
+                self.assertIn(schema, (sent[-1].get("format"), (sent[-1].get("response_format") or {}).get("json_schema", {}).get("schema")))
+
+    def test_ai_2027_is_allowed(self):
+        brief, _ = self.run_build(lambda prompt, n: {**self.good(prompt, n), **({} if prompt.startswith("Month:") else {"short_version": "Toward AI 2027."})})
+        self.assertEqual(brief["signals"]["policy"]["short_version"], "Toward AI 2027.")
+        self.assertEqual(self.logs, [])
+
+    def run_main(self, classify):
+        import json, tempfile
+        from pathlib import Path
+        b = self.briefs
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "evidence").mkdir()
+        (tmp / "signals.json").write_text(json.dumps(self.doc))
+        (tmp / "evidence" / "2026-11.json").write_text(json.dumps(EVIDENCE_2026_11))
+        saved = b.DATA, b.EVIDENCE, b.BRIEFS, b.classify
+        b.DATA, b.EVIDENCE, b.BRIEFS, b.classify = tmp / "signals.json", tmp / "evidence", tmp / "briefs", classify
+        self.tmp = tmp
+        return b, saved
+
+    def test_main_without_a_working_model_exits_zero_and_writes_nothing(self):
+        def no_key(*a, **k):
+            raise RuntimeError("no API key")
+        b, saved = self.run_main(no_key)
+        try:
+            self.assertEqual(b.main(["--period", "2026-11"]), 0)
+        finally:
+            b.DATA, b.EVIDENCE, b.BRIEFS, b.classify = saved
+        self.assertFalse((self.tmp / "briefs").exists())
+
+    def test_degraded_rerun_keeps_the_complete_brief(self):
+        import json
+        good = lambda llm, prompt, system, schema, check: (check(self.good(prompt, 0)), "m")  # noqa: E731
+        b, saved = self.run_main(good)
+        try:
+            self.assertEqual(b.main(["--period", "2026-11"]), 0)
+            path = b.BRIEFS / "2026-11.json"
+            before = path.read_text()
+            self.assertEqual(check_problems(json.loads(before)), [])
+            only_signals = lambda llm, prompt, system, schema, check: (_ for _ in ()).throw(RuntimeError("x")) if prompt.startswith("Month:") else good(llm, prompt, system, schema, check)  # noqa: E731
+            b.classify = only_signals
+            self.assertEqual(b.main(["--period", "2026-11"]), 0)
+            self.assertEqual(path.read_text(), before)
+        finally:
+            b.DATA, b.EVIDENCE, b.BRIEFS, b.classify = saved
+
+    def test_check_data_validates_briefs(self):
+        brief, _ = self.run_build(self.good)
+        self.assertEqual(check_problems(brief), [])
+        brief["signals"]["labor"]["news"][0]["url"] = "http://evil.example"
+        brief["signals"]["labor"]["what_happened"] = 5
+        brief["period"] = "2026-10"
+        found = " ".join(check_problems(brief))
+        for needle in ("allowed host", "not a string", "file name"):
+            self.assertIn(needle, found)
+
+
+def check_problems(brief):
+    from check_data import brief_problems
+    return brief_problems(brief, "2026-11", set(IDS))
+
+
 class Ollama(unittest.TestCase):
     def call(self, content, **reply):
         import io, json
@@ -382,6 +599,19 @@ class ProviderConfig(unittest.TestCase):
         llm = {"provider": "anthropic", "model": "m", "effort": "low", "max_tokens": 10}
         with mock.patch.dict(os.environ, {"LLM_API_KEY": "other"}, clear=True), self.assertRaisesRegex(RuntimeError, "ANTHROPIC_API_KEY"):
             classify(llm, "prompt")
+
+    def test_openai_uses_the_given_system_schema_and_check(self):
+        import os
+        from unittest import mock
+        import classify_signals
+        llm = {"provider": "openai", "model": "m", "max_tokens": 10, "base_url": "https://x.example/v1"}
+        reply = {"choices": [{"message": {"content": '{"a": 1}'}, "finish_reason": "stop"}], "model": "m"}
+        with mock.patch.dict(os.environ, {"LLM_API_KEY": "k"}, clear=True), mock.patch.object(classify_signals, "_post_json", return_value=reply) as post:
+            result = classify_signals.classify(llm, "p", "SYS", {"type": "object"}, lambda r: {"checked": r})
+        self.assertEqual(result, ({"checked": {"a": 1}}, "m"))
+        body = post.call_args[0][1]
+        self.assertEqual(body["messages"][0]["content"], "SYS")
+        self.assertEqual(body["response_format"]["json_schema"]["schema"], {"type": "object"})
 
     def test_base_url_comes_from_config(self):
         import os
@@ -483,6 +713,96 @@ class Summary(unittest.TestCase):
         self.assertNotIn("classified without them", text)
 
 
+class Weeks(unittest.TestCase):
+    def test_week_math(self):
+        from datetime import date
+        from weekly import last_complete_week
+        self.assertEqual(bounds("2026-W43"), (date(2026, 10, 19), date(2026, 10, 25)))
+        self.assertEqual(prev_period("2027-W01"), "2026-W53")
+        self.assertEqual(prev_period("2026-05"), "2026-04")
+        self.assertEqual(last_complete_week(date(2026, 10, 26)), "2026-W43")  # Monday
+        self.assertEqual(last_complete_week(date(2026, 10, 25)), "2026-W42")  # Sunday: that week is not over
+
+    def test_week_rejects_bad_input(self):
+        from weekly import week
+        self.assertEqual(week("2026-W53"), "2026-W53")
+        for bad in ("2025-W53", "2026-W00", "2026-43", None):
+            with self.assertRaises(Exception):
+                week(bad)
+
+    def test_week_skips_monthly_sources(self):
+        signal = {"fred": [{"id": "UNRATE", "name": "u"}], "epoch_models": True}
+        self.assertEqual(collect(signal, "2026-W43"), [])  # no FRED or Epoch request for a week
+
+    def test_period_avg_for_a_week(self):
+        pts = [{"date": "20261018T000000Z", "value": 9}, {"date": "20261019T000000Z", "value": 1.0}, {"date": "20261025T120000Z", "value": 3.0}]
+        self.assertEqual(_period_avg(pts, "2026-W43"), 2.0)
+
+
+def weekly_doc():
+    return {"schema": 1, "window": {"week": "2026-W43", "start": "2026-10-19", "end": "2026-10-25"},
+            "comparison": {"week": "2026-W42", "start": "2026-10-12", "end": "2026-10-18"},
+            "published": "2026-10-26T14:00:00Z", "provider": "anthropic", "model": "m", "signals": [
+                {"id": "policy", "name": "Policy", "state": "developments", "failed_sources": [], "developments": [
+                    {"summary": "A rule.", "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}]}]},
+                {"id": "labor", "name": "Labor", "state": "none", "failed_sources": ["GDELT"], "developments": []}]}
+
+
+class Weekly(unittest.TestCase):
+    def run_with(self, collect, classify):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        import weekly
+        tmp = Path(tempfile.mkdtemp())
+        saved = weekly.WEEKLY, weekly.EVIDENCE, weekly.collect, weekly.classify
+        weekly.WEEKLY, weekly.EVIDENCE, weekly.collect, weekly.classify = tmp / "weekly.json", tmp / "evidence", collect, classify
+        try:
+            code = weekly.main(["--week", "2026-W43"])
+            return code, json.loads(weekly.WEEKLY.read_text()) if weekly.WEEKLY.exists() else None
+        finally:
+            weekly.WEEKLY, weekly.EVIDENCE, weekly.collect, weekly.classify = saved
+
+    def test_states_links_and_format(self):
+        fr = {"source": "Federal Register", "status": "ok", "lines": ["x"], "links": [{"title": "Rule", "url": "https://www.federalregister.gov/d/1"}]}
+        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
+        prompts = []
+
+        def classify(llm, prompt, system, schema, check):
+            prompts.append(prompt)
+            if "Signal: Policy" in prompt:
+                return check({"developments": [{"summary": " A rule. ", "sources": [1, 1]}]}), "m"
+            if "Signal: Technology" in prompt:
+                return check({"developments": [{"summary": "x", "sources": [2]}]}), "m"  # no link 2
+            return check({"developments": []}), "m"
+
+        code, doc = self.run_with(lambda s, p: [bad] if s["id"] == "opinion" else [fr, bad], classify)
+        self.assertEqual(code, 3)
+        states = {s["id"]: s["state"] for s in doc["signals"]}
+        self.assertEqual(states, {"policy": "developments", "labor": "none", "technology": "failed", "opinion": "no_data", "economy": "none"})
+        self.assertEqual(doc["signals"][0]["developments"], [{"summary": "A rule.", "sources": [fr["links"][0]]}])
+        self.assertEqual(doc["signals"][1]["failed_sources"], ["GDELT"])
+        self.assertEqual((doc["window"]["start"], doc["comparison"]["end"]), ("2026-10-19", "2026-10-18"))
+        self.assertIn("Week: 2026-10-19 to 2026-10-25. The week before: 2026-10-12 to 2026-10-18.", prompts[0])
+        self.assertIn("[1] Rule", prompts[0])
+        self.assertEqual(weekly_problems(doc), [])
+
+    def test_nothing_summarized_writes_nothing(self):
+        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
+        self.assertEqual(self.run_with(lambda s, p: [bad], None), (4, None))
+
+    def test_check_data_catches_bad_weekly(self):
+        self.assertEqual(weekly_problems(weekly_doc()), [])
+        doc = weekly_doc()
+        doc["window"]["start"] = "2026-10-20"
+        doc["signals"][0]["developments"][0]["sources"] = [{"url": "https://evil.example/x"}]
+        doc["signals"][1]["state"] = "developments"
+        found = " ".join(weekly_problems(doc))
+        for needle in ("window is not one ISO week", "allowed host", "does not match"):
+            self.assertIn(needle, found)
+
+
 class WorkflowPreflight(unittest.TestCase):
     """Exercise the workflow preflight shell without GitHub access."""
 
@@ -490,20 +810,23 @@ class WorkflowPreflight(unittest.TestCase):
     def setUpClass(cls):
         from pathlib import Path
         cls.root = Path(__file__).resolve().parents[1]
-        cls.workflow = (cls.root / ".github/workflows/update_signals.yml").read_text()
+        cls.workflows = [(cls.root / ".github/workflows" / f).read_text() for f in ("update_signals.yml", "update_weekly.yml")]
 
-    def step(self, name):
+    def step(self, workflow, name):
         import re
-        start = self.workflow.index("      - name: " + name + "\n")
-        rest = self.workflow[start:]
+        start = workflow.index("      - name: " + name + "\n")
+        rest = workflow[start:]
         return re.split(r"(?=^      - (?:name:|uses:))", rest, flags=re.M)[1]
 
 
     def test_preflight_reports_missing_names_without_values(self):
+        for workflow in self.workflows:
+            self.check_preflight(self.step(workflow, "Check App configuration"))
+
+    def check_preflight(self, preflight):
         import os
         import subprocess
         import textwrap
-        preflight = self.step("Check App configuration")
         self.assertIn("SIGNALS_APP_CLIENT_ID: ${{ vars.SIGNALS_APP_CLIENT_ID }}", preflight)
         self.assertIn("SIGNALS_APP_PRIVATE_KEY: ${{ secrets.SIGNALS_APP_PRIVATE_KEY }}", preflight)
         script = textwrap.dedent(preflight.split("        run: |\n", 1)[1])
