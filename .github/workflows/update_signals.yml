@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: update-signals
+  group: data-update # shared with update_weekly.yml: one data PR at a time, or the second is out of date with main
 
 jobs:
   update:
@@ -82,6 +82,22 @@ jobs:
             *) echo "::error::The pipeline crashed (exit $code)."; exit 1 ;;
           esac
           cat "$RUN_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+
+      # Briefs are optional: a failure here is a warning and must not stop the classification from publishing.
+      # They cover the last month classified (TO if given, else the last complete month).
+      - name: Briefs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          SIGNALS_LLM_PROVIDER: ${{ vars.SIGNALS_LLM_PROVIDER }}
+          SIGNALS_LLM_MODEL: ${{ vars.SIGNALS_LLM_MODEL }}
+          SIGNALS_LLM_EFFORT: ${{ vars.SIGNALS_LLM_EFFORT }}
+          SIGNALS_LLM_BASE_URL: ${{ vars.SIGNALS_LLM_BASE_URL }}
+          TO: ${{ inputs.to }}
+        run: |
+          args=()
+          [ -n "$TO" ] && args+=(--period "$TO")
+          python pipeline/briefs.py "${args[@]}" || echo "::warning::Briefs failed; the data update continues without them."
 
       - name: Check the data
         run: python pipeline/check_data.py
