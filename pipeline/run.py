@@ -3,7 +3,7 @@
     python pipeline/run.py                                  # the last complete month
     python pipeline/run.py --from 2026-04 --to 2026-09      # a range; months before the last complete month are marked backfill
     python pipeline/run.py --period 2026-09 --dry-run      # print the evidence, call no LLM, write nothing
-    python pipeline/run.py --overall-only                   # recompute the overall reading from data/signals.json (no fetch, no LLM)
+    python pipeline/run.py --overall-only                   # recompute the overall reading and share text from data/signals.json (no fetch, no LLM)
 
 Exit codes: 0 every signal classified; 3 incomplete: some signals failed to classify or had no
 source data (the rest were written); 4 nothing was written because no source returned data. Any other non-zero code is a crash.
@@ -22,6 +22,7 @@ from pathlib import Path
 from classify_signals import build_prompt, classify
 from fetch_sources import collect, prev_month
 from overall import newest, overall_by_period
+from share import share_text
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "signals.json"
@@ -73,6 +74,7 @@ def merge(doc, new_entries, signals, now):
         "period": "month",
         "overall": newest(history),
         "overall_by_period": history,
+        "share": share_text(entries, signals, newest(history)),
         "signals": [{k: s[k] for k in ("id", "name", "accelerating", "stabilizing")} for s in signals],
         "entries": entries,
     }
@@ -106,7 +108,7 @@ def main(argv=None):
         doc = json.loads(DATA.read_text())
         signals = load_config()["signals"]
         history = overall_by_period(doc["entries"], [s["id"] for s in signals])
-        doc.update(overall=newest(history), overall_by_period=history)
+        doc.update(overall=newest(history), overall_by_period=history, share=share_text(doc["entries"], signals, newest(history)))
         DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
         print(f"Overall recomputed for {len(history)} months.")
         return 0

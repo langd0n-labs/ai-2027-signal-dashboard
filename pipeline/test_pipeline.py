@@ -218,8 +218,9 @@ class Prompt(unittest.TestCase):
 def good_doc():
     from overall import overall_for
     o = overall_for(["unclear"])
-    return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy"}],
-            "overall": {"period": "2026-04", **o}, "overall_by_period": {"2026-04": o}, "entries": [{
+    return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy", "name": "Policy"}],
+            "overall": {"period": "2026-04", **o}, "overall_by_period": {"2026-04": o},
+            "share": "AI 2027 Signals · Apr 2026\n● Overall: unclear\n● Policy\nhttps://ai-signals.langd0n.com/", "entries": [{
         "signal": "policy", "period": "2026-04", "status": "unclear", "justification": "Mixed.", "confidence": 2,
         "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}], "provider": "anthropic",
         "model": "m", "run": "backfill", "classified_at": "2026-10-09T00:00:00Z"}]}
@@ -631,6 +632,7 @@ class CheckData(unittest.TestCase):
         from overall import overall_for
         o = overall_for(["no_change"])
         doc["overall"], doc["overall_by_period"] = {"period": "2026-04", **o}, {"2026-04": o}
+        doc["share"] = doc["share"].replace("● Overall: unclear\n● Policy", "● Overall: unclear\n= Policy")
         self.assertEqual(problems(doc), [])
 
     def test_catches_bad_data(self):
@@ -843,6 +845,27 @@ class WorkflowPreflight(unittest.TestCase):
                     self.assertEqual(name in output, not bool(value))
                 self.assertNotIn("client-sentinel", output)
                 self.assertNotIn("pem-sentinel", output)
+
+
+class Share(unittest.TestCase):
+    def test_share_text(self):
+        from share import share_text
+        signals = [{"id": "policy", "name": "Policy"}, {"id": "labor", "name": "Labor market"}, {"id": "economy", "name": "Economy"}]
+        entries = [{"signal": "policy", "period": "2026-11", "status": "accelerating"},
+                   {"signal": "labor", "period": "2026-11", "status": "no_change"},
+                   {"signal": "economy", "period": "2026-10", "status": "stabilizing"}]
+        text = share_text(entries, signals, {"period": "2026-11", "status": "unclear", "justification": "x"})
+        self.assertEqual(text, "AI 2027 Signals · Nov 2026\n● Overall: unclear\n▲ Policy\n= Labor market\n– Economy\nhttps://ai-signals.langd0n.com/")
+        self.assertIsNone(share_text(entries, signals, None))
+
+    def test_check_data_rejects_a_stale_share(self):
+        import json
+        from check_data import problems
+        from pathlib import Path
+        doc = json.loads((Path(__file__).resolve().parent.parent / "data" / "signals.json").read_text())
+        self.assertEqual([p for p in problems(doc) if "share" in p], [])
+        doc["share"] = "edited"
+        self.assertTrue(any("share" in p for p in problems(doc)))
 
 if __name__ == "__main__":
     unittest.main()

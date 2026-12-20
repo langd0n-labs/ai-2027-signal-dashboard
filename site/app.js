@@ -119,8 +119,29 @@ function statusLine(status, text = null) {
     el("span", { text: text ?? STATUS[status].label }));
 }
 
+// Share button: copies `share` from signals.json, a plain-text summary built by the pipeline.
+function shareButton(text) {
+  const status = el("span", { class: "share-status", role: "status" });
+  const button = el("button", { type: "button", class: "share-button", text: "Share this month" });
+  button.addEventListener("click", async () => {
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied. Paste it anywhere.";
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      status.textContent = "Could not copy. Select the text below instead.";
+      if (!button.parentNode.querySelector(".share-text")) button.parentNode.after(el("pre", { class: "share-text", text }));
+    }
+  });
+  return el("p", { class: "share" }, button, " ", status);
+}
+
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
-function renderOverall(overall) {
+function renderOverall(overall, share) {
   const box = document.getElementById("overall");
   box.replaceChildren();
   const status = overall ? knownStatus(overall.status) : null;
@@ -132,6 +153,7 @@ function renderOverall(overall) {
     if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
     if (PERIOD_RE.test(overall.period ?? "")) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
+    if (typeof share === "string" && share) body.append(shareButton(share));
   } else {
     body.append(el("p", { text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
@@ -228,7 +250,7 @@ function renderCard(signal, entries, periods) {
 function renderDashboard(data) {
   document.getElementById("sample-banner").hidden = !data.sample;
 
-  renderOverall(data.overall ?? null);
+  renderOverall(data.overall ?? null, data.share);
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
   const periods = [...new Set(entries.map((e) => e.period))].sort().slice(-12);

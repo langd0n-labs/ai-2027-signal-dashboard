@@ -224,3 +224,8 @@ a:hover { color: var(--accent); }
 .brief-foot { font: 0.8rem/1.5 var(--mono); color: var(--muted); margin-top: 28px; }
 .brief-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9rem; }
 .card-link { font-size: 0.85rem; margin: 0; }
+.share { margin: 10px 0 0; font-size: 0.85rem; }
+.share-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); padding: 4px 10px; cursor: pointer; }
+.share-button:hover, .share-button:focus-visible { border-color: var(--accent); }
+.share-status { color: var(--muted); }
+.share-text { font: 0.85rem/1.4 var(--mono); white-space: pre-wrap; margin: 8px 0 0; }
