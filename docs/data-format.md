@@ -95,3 +95,7 @@ The weekly developments (`pipeline/weekly.py`). A separate file, so a weekly run
 | `signals[].failed_sources` | Sources that failed this week. The summary was made without them. |
 
 The evidence sent to the model for each week is in `data/evidence/YYYY-Www.json`. `check_data.py` checks this file too.
+
+## `data/feed.xml`
+
+An RSS 2.0 feed of the monthly readings, published at `/feed.xml`. One item per month with an overall reading, newest first, at most 24: the `share` text for that month and the overall justification, linked to that month's brief. No model-written text. `pipeline/run.py` rewrites it with `signals.json`; `python pipeline/feed.py` rebuilds it by hand. `check_data.py` fails if it does not match `signals.json`.

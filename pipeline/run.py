@@ -23,6 +23,7 @@ from classify_signals import build_prompt, classify
 from fetch_sources import collect, prev_month
 from overall import newest, overall_by_period
 from share import share_text
+import feed
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "signals.json"
@@ -110,6 +111,7 @@ def main(argv=None):
         history = overall_by_period(doc["entries"], [s["id"] for s in signals])
         doc.update(overall=newest(history), overall_by_period=history, share=share_text(doc["entries"], signals, newest(history)))
         DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        feed.write(doc, DATA.parent / "feed.xml")
         print(f"Overall recomputed for {len(history)} months.")
         return 0
 
@@ -174,7 +176,9 @@ def main(argv=None):
     if new_entries:
         doc = json.loads(DATA.read_text()) if DATA.exists() else {}
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        DATA.write_text(json.dumps(merge(doc, new_entries, signals, now), indent=2, ensure_ascii=False) + "\n")
+        doc = merge(doc, new_entries, signals, now)
+        DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        feed.write(doc, DATA.parent / "feed.xml")
 
     text = summary(periods, len(new_entries), failed_signals, failed_sources, no_data)
     print(text)

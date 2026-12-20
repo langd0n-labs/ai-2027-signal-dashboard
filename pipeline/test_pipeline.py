@@ -867,5 +867,22 @@ class Share(unittest.TestCase):
         doc["share"] = "edited"
         self.assertTrue(any("share" in p for p in problems(doc)))
 
+
+class Feed(unittest.TestCase):
+    def test_feed_is_valid_and_matches_the_data(self):
+        import json
+        import xml.etree.ElementTree as ET
+        from pathlib import Path
+        from feed import build_feed
+        root = Path(__file__).resolve().parent.parent / "data"
+        doc = json.loads((root / "signals.json").read_text())
+        xml = build_feed(doc)
+        items = ET.fromstring(xml).findall("./channel/item")
+        self.assertEqual(len(items), sum(1 for o in doc["overall_by_period"].values() if o))
+        newest = max(p for p, o in doc["overall_by_period"].items() if o)
+        self.assertIn(newest, items[0].find("link").text)
+        self.assertIn("Overall:", items[0].find("description").text)
+        self.assertEqual((root / "feed.xml").read_text(), xml)
+
 if __name__ == "__main__":
     unittest.main()
