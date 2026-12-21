@@ -160,11 +160,12 @@ function renderOverall(overall, share) {
     body.append(el("p", { text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
-  box.append(dial(status, dialLabel("Overall", status)), body);
+  box.append(el("figure", { class: "overall-dial" }, dial(status, dialLabel("Overall", status)),
+    el("figcaption", { text: "Nearer midnight: nearer the AI 2027 scenario" })), body);
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
-function renderCard(signal, entries, periods) {
+function renderCard(signal, entries, periods, pageModel) {
   const byPeriod = new Map(entries.map((e) => [e.period, e]));
   const newest = entries.length ? entries.reduce((a, b) => (b.period > a.period ? b : a)) : null;
   // The card speaks for the newest month on the dashboard. A signal whose newest entry is older than
@@ -190,16 +191,16 @@ function renderCard(signal, entries, periods) {
   if (status) card.dataset.status = status;
 
   card.append(el("div", { class: "card-head" },
-    el("h3", { id: `sig-${signal.id}`, text: name }),
-    current ? el("span", { class: "period", text: formatPeriod(current) }) : null));
+    el("h3", { id: `sig-${signal.id}`, text: name })));
 
   const info = el("div", {}, statusLine(status, statusText));
   if (latest) {
     const c = Number(latest.confidence);
     const conf = Number.isInteger(c) && c >= 1 && c <= 5 ? `${c}/5` : "unknown";
-    info.append(el("p", { class: "meta-line", text: `Confidence ${conf}` }));
-    info.append(el("p", { class: "meta-line", text: latest.run === "scheduled" ? "Monthly run" : "Backfilled" }));
-    info.append(el("p", { class: "meta-line model", text: String(latest.model ?? "model unknown") }));
+    info.append(el("p", { class: "meta-line", text: `Model confidence ${conf}` }));
+    if (latest.run !== "scheduled") info.append(el("p", { class: "meta-line", text: "Added later from older data" }));
+    // The page meta line names the model; a card names it only when it differs.
+    if (latest.model !== pageModel) info.append(el("p", { class: "meta-line model-id", text: String(latest.model ?? "model unknown") }));
   }
   card.append(el("div", { class: "reading" }, dial(status, label, carried), info));
 
@@ -245,7 +246,7 @@ function renderCard(signal, entries, periods) {
       const url = safeUrl(s?.url);
       ul.append(el("li", {}, url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
     }
-    card.append(el("div", { class: "sources" }, el("h4", { text: "Sources" }), ul));
+    card.append(el("details", { class: "sources" }, el("summary", { text: `Sources (${sources.length})` }), ul));
   }
   return card;
 }
@@ -257,8 +258,12 @@ function renderDashboard(data) {
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
   const periods = [...new Set(entries.map((e) => e.period))].sort().slice(-12);
+  // The model that made most of the newest month's readings; named once, in the page meta line.
+  const tally = new Map();
+  for (const e of entries) if (e.period === periods[periods.length - 1] && e.model) tally.set(e.model, (tally.get(e.model) ?? 0) + 1);
+  const pageModel = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   document.getElementById("signals").replaceChildren(...(data.signals ?? []).map((s) =>
-    renderCard(s, entries.filter((e) => e.signal === s.id), periods)));
+    renderCard(s, entries.filter((e) => e.signal === s.id), periods, pageModel)));
 
   // The month assessed comes from the entries, not from `updated`, which is when the file was generated:
   // September readings generated in October must not read as October. Newest period wins, so a backfill
@@ -270,7 +275,8 @@ function renderDashboard(data) {
   // dashboard is on the page, and a screen reader announces that it loaded.
   const kind = !entries.length ? "No data" : data.sample ? "Sample data" : "Real data";
   const generated = data.updated ? `Generated ${formatDate(data.updated)}` : "Not generated yet";
-  document.getElementById("updated").textContent = `${kind} · ${generated}`;
+  const by = pageModel ? ` · Classified by ${pageModel}` : "";
+  document.getElementById("updated").textContent = `${kind}${by} · ${generated}`;
 }
 
 const WEEKLY_STATE = {
