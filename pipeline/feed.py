@@ -49,7 +49,7 @@ def build_feed(doc):
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
         "  <channel>",
-        "    <title>AI 2027 Signal Dashboard</title>",
+        "    <title>AI Singularity Signals</title>",
         f"    <link>{SITE}</link>",
         f'    <atom:link href="{SITE}feed.xml" rel="self" type="application/rss+xml"/>',
         "    <description>Monthly readings of five signals tracked against the AI 2027 scenario.</description>",
