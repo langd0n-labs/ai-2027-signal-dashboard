@@ -6,8 +6,9 @@ Deterministic, from the readings only: no model-written text, so nothing is post
 from datetime import date
 
 SITE = "https://ai-signals.langd0n.com/"
-SYMBOL = {"accelerating": "▲", "stabilizing": "▼", "unclear": "●", "no_change": "="}
-NO_READING = "–"
+# A colored square for the glance, plus a symbol that still reads without color.
+SYMBOL = {"accelerating": "🟥▲", "stabilizing": "🟩▼", "unclear": "⬜●", "no_change": "⬜="}
+NO_READING = "⬜–"
 
 
 def share_text(entries, signals, overall):
