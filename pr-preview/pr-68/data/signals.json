@@ -1,0 +1,1400 @@
+{
+  "schema": 1,
+  "updated": "2026-12-20T20:52:37Z",
+  "sample": false,
+  "period": "month",
+  "overall": {
+    "period": "2026-11",
+    "status": "stabilizing",
+    "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2."
+  },
+  "overall_by_period": {
+    "2026-04": {
+      "status": "unclear",
+      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-05": {
+      "status": "unclear",
+      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-06": {
+      "status": "accelerating",
+      "justification": "2 accelerating, 0 stabilizing, 2 unclear, 1 no change: accelerating leads by 2."
+    },
+    "2026-07": {
+      "status": "accelerating",
+      "justification": "3 accelerating, 0 stabilizing, 1 unclear, 1 no change: accelerating leads by 3."
+    },
+    "2026-08": {
+      "status": "unclear",
+      "justification": "1 accelerating, 0 stabilizing, 4 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-09": {
+      "status": "accelerating",
+      "justification": "2 accelerating, 0 stabilizing, 3 unclear: accelerating leads by 2."
+    },
+    "2026-10": {
+      "status": "unclear",
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+    },
+    "2026-11": {
+      "status": "stabilizing",
+      "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2."
+    }
+  },
+  "signals": [
+    {
+      "id": "policy",
+      "name": "Policy",
+      "accelerating": "Policy that speeds the race or loosens oversight: deregulation, preemption of state AI laws, national-security or US–China race framing, chip and compute buildouts.",
+      "stabilizing": "Binding rules that slow or steer frontier AI development: safety and evaluation requirements, compute or licensing thresholds, enforceable transparency rules, and impactful international agreements."
+    },
+    {
+      "id": "labor",
+      "name": "Labor market",
+      "accelerating": "Evidence that AI is displacing work: layoffs or hiring freezes credibly attributed to AI, or weakness concentrated in AI-exposed jobs such as software, customer support and other entry-level white-collar work. A company's own statement that AI caused its layoffs is weak evidence by itself, because firms may credit AI for cuts made for other reasons. A broad rise in unemployment for other reasons, such as a recession, does not count by itself.",
+      "stabilizing": "Employment in AI-exposed jobs holds steady or improves, and few layoffs are attributed to AI."
+    },
+    {
+      "id": "technology",
+      "name": "Technology",
+      "accelerating": "Frontier capability advances at or above the recent trend, especially agents completing longer tasks on their own and AI speeding up coding and AI research. Training compute keeps growing fast. More model releases alone do not count.",
+      "stabilizing": "Capability gains fall below the recent trend: benchmarks plateau, frontier progress stalls, or limits on compute, energy, chips or data start to bite."
+    },
+    {
+      "id": "opinion",
+      "name": "Public opinion",
+      "accelerating": "Public concern about AI grows: polls show more worry or disapproval, AI gains weight as a political issue, or protests and organized opposition grow. Rising news coverage or a more negative tone supports this but is weaker evidence, because coverage also spikes around product launches.",
+      "stabilizing": "Public concern holds steady or falls: polls show no rise in worry, and AI stays a minor political issue."
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "accelerating": "Money and output shift toward AI: AI investment surges (data centers, chips, AI company revenue and capital spending), or productivity pulls ahead of wages and labor's share of income falls in ways tied to AI. A move that matches the ordinary business cycle does not count by itself.",
+      "stabilizing": "AI investment levels off or pulls back, while wages keep pace with productivity and labor's share holds."
+    }
+  ],
+  "entries": [
+    {
+      "signal": "policy",
+      "period": "2026-04",
+      "status": "unclear",
+      "justification": "Federal Register AI items rose but are mostly routine (education priorities, AML, accessibility), not frontier-AI rules. Signals are mixed: OpenAI backing a liability-limiting Illinois bill leans loosening, a toy chatbot ban bill is minor.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Presidential Determination Pursuant to Section 303 of the Defense Production Act of 1950, as Amended, on Coal Supply Chains and Baseload Power Generation Capacity",
+          "url": "https://www.federalregister.gov/documents/2026/04/23/2026-08010/presidential-determination-pursuant-to-section-303-of-the-defense-production-act-of-1950-as-amended"
+        },
+        {
+          "title": "Final Priority and Definitions-Secretary's Supplemental Priority and Definitions on Advancing Artificial Intelligence in Education",
+          "url": "https://www.federalregister.gov/documents/2026/04/13/2026-07087/final-priority-and-definitions-secretarys-supplemental-priority-and-definitions-on-advancing"
+        },
+        {
+          "title": "Meta to start capturing employee mouse movements, keystrokes for AI training",
+          "url": "https://news.ycombinator.com/item?id=47851948"
+        },
+        {
+          "title": "Meta to start capturing employee mouse movements, keystrokes for AI training",
+          "url": "https://news.ycombinator.com/item?id=47851242"
+        },
+        {
+          "title": "OpenAI backs Illinois bill that would limit when AI labs can be held liable",
+          "url": "https://news.ycombinator.com/item?id=47717587"
+        },
+        {
+          "title": "Mistral built a $14B AI empire by not being American",
+          "url": "https://news.ycombinator.com/item?id=47919725"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:38:07Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-04",
+      "status": "no_change",
+      "justification": "Unemployment was flat at 4.3% in April, and the only AI-related items were a few Hacker News headlines, which show attention rather than evidence. There is no sign of AI-attributed layoffs or weakness in exposed jobs, and none that exposed jobs are holding steady.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "The AI Layoff Trap",
+          "url": "https://news.ycombinator.com/item?id=47748123"
+        },
+        {
+          "title": "The Downgrading of the American Tech Worker",
+          "url": "https://news.ycombinator.com/item?id=47944328"
+        },
+        {
+          "title": "ZomboCom stolen by a hacker, sold, now replaced with AI-generated makeover",
+          "url": "https://news.ycombinator.com/item?id=47608155"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:38:49Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-04",
+      "status": "accelerating",
+      "justification": "April saw major frontier releases (GPT-5.5, Claude Opus 4.7, DeepSeek-V4) and Opus 4.7 took #1 on the agentic-coding leaderboard, up about 22 points. AI use in papers also rose (arXiv 3.5% to 4.1%), though text #1 was unchanged.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-04",
+          "url": "https://arxiv.org/list/cs.AI/2026-04"
+        },
+        {
+          "title": "OpenAI says its new model GPT-2 is too dangerous to release (2019)",
+          "url": "https://news.ycombinator.com/item?id=47684326"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:39:03Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-04",
+      "status": "unclear",
+      "justification": "Hacker News headlines about public backlash (e.g. 'the public hates it') hint at rising concern, but no polls or protest data are provided. Wikipedia pageviews are mixed: AI safety rose, while the main AI and existential risk pages fell from March.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "The AI industry is discovering that the public hates it",
+          "url": "https://news.ycombinator.com/item?id=47904568"
+        },
+        {
+          "title": "People Do Not Yearn for Automation",
+          "url": "https://news.ycombinator.com/item?id=47878737"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:40:39Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-04",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no output, wage or labor-share figures. Hacker News headlines are mixed: Mistral's $830M debt financing and the Stargate stories point to ongoing investment, while state data-center pushback and doubts about AI productivity pull the other way.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "AI for American-produced cement and concrete",
+          "url": "https://news.ycombinator.com/item?id=47603737"
+        },
+        {
+          "title": "DataCenter.FM – background noise app featuring the sound of the AI bubble",
+          "url": "https://news.ycombinator.com/item?id=47959513"
+        },
+        {
+          "title": "CEOs admit AI had no impact on employment or productivity",
+          "url": "https://news.ycombinator.com/item?id=47827985"
+        },
+        {
+          "title": "Ask HN: What dev tools do you rely on that nobody talks about?",
+          "url": "https://news.ycombinator.com/item?id=47602040"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:41:19Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-05",
+      "status": "no_change",
+      "justification": "Federal Register AI-matching documents were incidental (disability access, child care, stablecoins) with no AI-specific rules, and no presidential AI documents. Hacker News items (AI literacy bill, ID-for-chatbots, power costs) show no binding frontier rules or major deregulation.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Extension of Compliance Dates for Nondiscrimination on the Basis of Disability; Accessibility of Web Content and Mobile Applications of Recipients of Departmental Financial Assistance",
+          "url": "https://www.federalregister.gov/documents/2026/05/11/2026-09266/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web"
+        },
+        {
+          "title": "Restoring Flexibility in the Child Care and Development Fund (CCDF)",
+          "url": "https://www.federalregister.gov/documents/2026/05/12/2026-09382/restoring-flexibility-in-the-child-care-and-development-fund-ccdf"
+        },
+        {
+          "title": "Maryland citizens hit with $2B power grid upgrade for out-of-state AI",
+          "url": "https://news.ycombinator.com/item?id=48088151"
+        },
+        {
+          "title": "OpenAI, Google, and Microsoft Back Bill to Fund 'AI Literacy' in Schools",
+          "url": "https://news.ycombinator.com/item?id=48010774"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:41:25Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-05",
+      "status": "unclear",
+      "justification": "Unemployment is flat at 4.3% for three months, so there is no broad labor weakness. Meta's 8k layoffs and HN headlines on entry-level job losses point to AI displacement, but company attribution is weak evidence and no data show AI-exposed job weakness.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "AI isn't paying off in the way companies think according to Gartner study",
+          "url": "https://news.ycombinator.com/item?id=48112799"
+        },
+        {
+          "title": "Ask HN: Are there any serious efforts to organize tech labor now?",
+          "url": "https://news.ycombinator.com/item?id=48207785"
+        },
+        {
+          "title": "AI is wiping out entry-level jobs",
+          "url": "https://news.ycombinator.com/item?id=48148440"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:42:01Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-05",
+      "status": "unclear",
+      "justification": "Mixed evidence: Claude Opus 4.8 and a rise in AI-acknowledging papers (arXiv 4.1% to 5.8%) point up, but LMArena #1 ratings were flat to slightly lower and notable model count fell from 19 to 6, with no clear capability jump.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-05",
+          "url": "https://arxiv.org/list/cs.AI/2026-05"
+        },
+        {
+          "title": "White House Considers Vetting A.I. Models Before They Are Released",
+          "url": "https://news.ycombinator.com/item?id=48013608"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:42:12Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-05",
+      "status": "accelerating",
+      "justification": "Hacker News headlines point to a growing backlash (\"AI Hate Wave\", a poll compilation saying America turned against AI, data center grid-cost anger). Pageviews for AI safety and existential risk are up on last month and last year.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "An AI Hate Wave Is Here",
+          "url": "https://news.ycombinator.com/item?id=48173318"
+        },
+        {
+          "title": "The AI Backlash Could Get Ugly",
+          "url": "https://news.ycombinator.com/item?id=48122624"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:42:16Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-05",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no investment, productivity or wage figures. Hacker News headlines show data center backlash and an Uber exec questioning AI spending, but these reflect attention, not measured investment.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Uber president says AI spending is getting 'harder to justify'",
+          "url": "https://news.ycombinator.com/item?id=48277485"
+        },
+        {
+          "title": "Maryland citizens hit with $2B power grid upgrade for out-of-state AI",
+          "url": "https://news.ycombinator.com/item?id=48088151"
+        },
+        {
+          "title": "The AI Backlash Could Get Ugly",
+          "url": "https://news.ycombinator.com/item?id=48122624"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:42:57Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-06",
+      "status": "accelerating",
+      "justification": "A presidential order titled 'Promoting Advanced AI Innovation and Security' was signed, and House lawmakers released a draft bill to prohibit state AI rules; both point to promotion and preemption. No binding safety rules appeared to offset them.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Promoting Advanced Artificial Intelligence Innovation and Security",
+          "url": "https://www.federalregister.gov/documents/2026/06/05/2026-11415/promoting-advanced-artificial-intelligence-innovation-and-security"
+        },
+        {
+          "title": "Ensuring Consistent and Rigorous Standards for the Senior Executive Service Candidate Development Programs",
+          "url": "https://www.federalregister.gov/documents/2026/06/25/2026-12811/ensuring-consistent-and-rigorous-standards-for-the-senior-executive-service-candidate-development"
+        },
+        {
+          "title": "Apple decided not to roll out Siri in EU after denied request for exemption",
+          "url": "https://news.ycombinator.com/item?id=48463024"
+        },
+        {
+          "title": "Everyone feared AI taking over; the real danger is AI serving just the few",
+          "url": "https://news.ycombinator.com/item?id=48701615"
+        },
+        {
+          "title": "US House lawmakers release draft bill to prohibit state AI rules",
+          "url": "https://news.ycombinator.com/item?id=48425031"
+        },
+        {
+          "title": "PwC Report: AI Making Medical Bills Higher",
+          "url": "https://news.ycombinator.com/item?id=48519519"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:43:01Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-06",
+      "status": "no_change",
+      "justification": "Unemployment was steady at 4.2-4.3% through mid-2026, and the only AI-job headlines were two low-signal Hacker News posts. No credible AI-attributed layoffs or entry-level weakness showed up in either direction.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "AI Engineers aren't safe from being replaced by AI",
+          "url": "https://news.ycombinator.com/item?id=48380987"
+        },
+        {
+          "title": "Launch HN: Rudus (YC P26) – AI for concrete contractors",
+          "url": "https://news.ycombinator.com/item?id=48374528"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:43:34Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-06",
+      "status": "accelerating",
+      "justification": "Claude Fable 5 took #1 on LMArena WebDev on 2026-06-10, rated about 87 points above last month's leader (1653.9 vs 1566.9), and Mythos 5 was released. The share of arXiv papers acknowledging AI use also rose, from 5.8% to 6.8%. Text #1 was unchanged and compute figures are mostly unknown.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-06",
+          "url": "https://arxiv.org/list/cs.AI/2026-06"
+        },
+        {
+          "title": "U.S. allows Anthropic to release Mythos AI to ‘trusted’ US organizations",
+          "url": "https://news.ycombinator.com/item?id=48692995"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:43:44Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-06",
+      "status": "unclear",
+      "justification": "Wikipedia pageviews fell from May across all four AI pages, which is weak evidence of less attention. Hacker News headlines about an AI backlash and data-center opposition point the other way, and no polls were available.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "Americans don't know how to fight AI so they're fighting data centers",
+          "url": "https://news.ycombinator.com/item?id=48371592"
+        },
+        {
+          "title": "The AI backlash is only getting started",
+          "url": "https://news.ycombinator.com/item?id=48686219"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:43:47Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-06",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so no productivity, wage or labor-share evidence exists. Hacker News headlines are mixed: data center build-out delays and criticism, but also talk of a boom driving inflation. These show attention, not outcomes.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "If AI data centers are so great, why are they being built in secret?",
+          "url": "https://news.ycombinator.com/item?id=48386529"
+        },
+        {
+          "title": "Amazon investigating engineers who criticized AI data center expansion",
+          "url": "https://news.ycombinator.com/item?id=48590891"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:44:26Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-07",
+      "status": "accelerating",
+      "justification": "Evidence leans toward speeding the race: a Commerce rule giving the UAE enhanced export treatment, a Defense Production Act voluntary-agreements rule, and a defense supply chain order, plus White House redirecting research funds to AI. No binding safety rules appeared.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "250th Anniversary of the Adoption of the Declaration of Independence",
+          "url": "https://www.federalregister.gov/documents/2026/07/08/2026-13842/250th-anniversary-of-the-adoption-of-the-declaration-of-independence"
+        },
+        {
+          "title": "Securing America's Defense Supply Chains and Ensuring Domestic Acquisition of Critical Materials",
+          "url": "https://www.federalregister.gov/documents/2026/07/23/2026-15003/securing-americas-defense-supply-chains-and-ensuring-domestic-acquisition-of-critical-materials"
+        },
+        {
+          "title": "Show HN: Running PrismML's Bonsai inside DRAM by breaking DDR4 timing rules",
+          "url": "https://news.ycombinator.com/item?id=49019271"
+        },
+        {
+          "title": "Tell HN: don't trust Bigco AI agents with AI research IP",
+          "url": "https://news.ycombinator.com/item?id=48798385"
+        },
+        {
+          "title": "Al Vigier: Canada's AI strategy shouldn't include secret Palantir bills",
+          "url": "https://news.ycombinator.com/item?id=48799256"
+        },
+        {
+          "title": "Meta caps internal AI token spending",
+          "url": "https://news.ycombinator.com/item?id=48754713"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:44:30Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-07",
+      "status": "no_change",
+      "justification": "Unemployment fell to 4.1% in July 2026 from 4.3% earlier in the year, so there is no broad labor weakness. Hacker News shows only one loosely relevant layoff story (Meta) and no entry-level job stories; nothing clearly attributes job losses to AI.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "Launch HN: Unlayer (YC W22) – Add email and document builders to your app",
+          "url": "https://news.ycombinator.com/item?id=49008901"
+        },
+        {
+          "title": "Meta used AI to target workers with medical conditions for layoffs",
+          "url": "https://news.ycombinator.com/item?id=48908065"
+        },
+        {
+          "title": "Show HN: Juggler – an open-source GUI coding agent, by the creator of JUCE",
+          "url": "https://news.ycombinator.com/item?id=48883305"
+        },
+        {
+          "title": "Show HN: Palmier Pro – Open-source macOS video editor built for AI",
+          "url": "https://news.ycombinator.com/item?id=49022911"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:45:04Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-07",
+      "status": "accelerating",
+      "justification": "Claude Opus 5 took #1 on both LMArena text (1511.6 vs 1500.3) and WebDev (1703.7 vs 1653.9, a ~50-point jump), and Kimi K3 trained at ~2e25 FLOP. AI-use acknowledgments in arXiv papers also rose (6.8% to 10.5%). Zuckerberg's remark on slower agents tempers this.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-07",
+          "url": "https://arxiv.org/list/cs.AI/2026-07"
+        },
+        {
+          "title": "Show HN: Distilling DeepSeek into GPT-OSS doesn't transfer censorship. Try it",
+          "url": "https://news.ycombinator.com/item?id=49113599"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:45:17Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-07",
+      "status": "accelerating",
+      "justification": "Hacker News headlines point to growing backlash: politicians losing jobs over AI, a WSJ piece on executives fearing for their safety, and product pullbacks. Wikipedia pageviews fell, so the evidence is mostly qualitative and mixed.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "The AI Marketing Backlash: Why 'AI-First' Brands Are Starting to Fall Flat",
+          "url": "https://news.ycombinator.com/item?id=48803711"
+        },
+        {
+          "title": "Meta pulls new AI image feature after days of backlash",
+          "url": "https://news.ycombinator.com/item?id=48867233"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:45:23Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-07",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no investment, wage or labor-share figures. Hacker News headlines show data center backlash and doubts about AI productivity gains, but they reflect attention rather than outcomes.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Most Americans say \"not in my backyard\" to AI data centers",
+          "url": "https://news.ycombinator.com/item?id=49007525"
+        },
+        {
+          "title": "Teacher arrested for clapping in opposition at an AI data center meeting",
+          "url": "https://news.ycombinator.com/item?id=49097990"
+        },
+        {
+          "title": "AI saves about 3% of your hours, and almost none of it reaches the money",
+          "url": "https://news.ycombinator.com/item?id=48777257"
+        },
+        {
+          "title": "The AI Productivity Illusion",
+          "url": "https://news.ycombinator.com/item?id=49047526"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:46:02Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-08",
+      "status": "unclear",
+      "justification": "Federal Register items are mostly unrelated to frontier AI; the national emergency on the bulk-power grid and a CFTC compute-derivatives request are only tangential. Hacker News shows an EU ChatGPT regulation story but no clear binding or deregulatory action.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Declaring a National Emergency To Secure the United States Bulk-Power System",
+          "url": "https://www.federalregister.gov/documents/2026/08/31/2026-17843/declaring-a-national-emergency-to-secure-the-united-states-bulk-power-system"
+        },
+        {
+          "title": "Adjusting Imports of Polysilicon and Its Derivatives Into the United States",
+          "url": "https://www.federalregister.gov/documents/2026/08/11/2026-16400/adjusting-imports-of-polysilicon-and-its-derivatives-into-the-united-states"
+        },
+        {
+          "title": "On AI regulation and messaging",
+          "url": "https://news.ycombinator.com/item?id=49325789"
+        },
+        {
+          "title": "ChatGPT to face tougher regulation in the EU",
+          "url": "https://news.ycombinator.com/item?id=49510517"
+        },
+        {
+          "title": "Nvidia projects $673B in sales as AI demand widens",
+          "url": "https://news.ycombinator.com/item?id=49466052"
+        },
+        {
+          "title": "Stripe to Buy OpenRouter for $7B",
+          "url": "https://news.ycombinator.com/item?id=49330139"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:46:06Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-08",
+      "status": "unclear",
+      "justification": "Unemployment is flat to slightly lower (4.1% vs 4.3-4.5% earlier), so no broad weakness. One HN story cites a Stanford study on entry-level jobs, but no AI-attributed layoffs appear and other sources are thin.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "Humanity has the debate about AI consciousness backwards",
+          "url": "https://news.ycombinator.com/item?id=49458875"
+        },
+        {
+          "title": "Show HN: OzBrain, a shared brain for knowledge between agents and your team",
+          "url": "https://news.ycombinator.com/item?id=49394827"
+        },
+        {
+          "title": "AI is hitting entry-level jobs hardest, Stanford study finds",
+          "url": "https://news.ycombinator.com/item?id=49435147"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:46:34Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-08",
+      "status": "unclear",
+      "justification": "Model releases rose (9 vs 7) and AI-assisted papers jumped (arXiv 17.7% vs 10.5%), but LMArena top ratings slipped (text 1511.6 to 1504.7, WebDev 1703.7 to 1688.3) with no new frontier leap or agent-duration evidence.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-08",
+          "url": "https://arxiv.org/list/cs.AI/2026-08"
+        },
+        {
+          "title": "AMD acquires Taalas to boost inference performance by etching models in silicon",
+          "url": "https://news.ycombinator.com/item?id=49201970"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:46:44Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-08",
+      "status": "accelerating",
+      "justification": "Pageviews for AI, AI safety and existential risk rose from last month, though the year-over-year change is mixed. Headlines point to growing backlash: Big Tech racing to quell it, Anthropic flagging it as a risk, and a data center protest. Evidence is mostly attention-based.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "Anthropic IPO filing will show AI backlash as a risk factor, sources say",
+          "url": "https://news.ycombinator.com/item?id=49401229"
+        },
+        {
+          "title": "Big Tech's Frantic Race to Quell the Growing Backlash to AI",
+          "url": "https://news.ycombinator.com/item?id=49443338"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:46:48Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-08",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no investment, productivity or wage figures. Hacker News headlines show data center backlash and an OpenAI departure, but they are attention signals and not evidence of spending levels.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Launch HN: Stoa Markets (YC S26) – A Marketplace for GPUs and AI Servers",
+          "url": "https://news.ycombinator.com/item?id=49246057"
+        },
+        {
+          "title": "AI Data Centers Are Driving Up Power Bills – This Map Shows Where",
+          "url": "https://news.ycombinator.com/item?id=49172433"
+        },
+        {
+          "title": "Amazon circumvents Gilroy community vote for AI data center",
+          "url": "https://news.ycombinator.com/item?id=49230954"
+        },
+        {
+          "title": "Good Culture Is the Biggest Productivity Hack, Not AI",
+          "url": "https://news.ycombinator.com/item?id=49491568"
+        },
+        {
+          "title": "The AI Productivity Gap",
+          "url": "https://news.ycombinator.com/item?id=49152222"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:47:27Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-09",
+      "status": "unclear",
+      "justification": "Federal Register AI matches are mostly unrelated rules (EPA, vehicles, GENIUS Act), not AI policy. HN items show only proposals (Sanders bill) and China's rules, with no binding US action or clear deregulation.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Accelerating Access to Veterans' Benefits and Employment Opportunities",
+          "url": "https://www.federalregister.gov/documents/2026/09/11/2026-18738/accelerating-access-to-veterans-benefits-and-employment-opportunities"
+        },
+        {
+          "title": "Partial Repeal of the Carbon Pollution Standards for Fossil Fuel-Fired Electric Generating Units",
+          "url": "https://www.federalregister.gov/documents/2026/09/17/2026-19071/partial-repeal-of-the-carbon-pollution-standards-for-fossil-fuel-fired-electric-generating-units"
+        },
+        {
+          "title": "China's Regulators Take Aim at \"AI Boyfriends\"",
+          "url": "https://news.ycombinator.com/item?id=49698664"
+        },
+        {
+          "title": "Launch HN: Coverage Cat (YC S22) – Umbrella insurance via your personal agent",
+          "url": "https://news.ycombinator.com/item?id=49804931"
+        },
+        {
+          "title": "Nvidia to acquire Hugging Face",
+          "url": "https://news.ycombinator.com/item?id=49548952"
+        },
+        {
+          "title": "Classified estimates show the NSA is paying billions to test AI models",
+          "url": "https://news.ycombinator.com/item?id=49845952"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:47:31Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-09",
+      "status": "unclear",
+      "justification": "Unemployment stayed low (4.1-4.2% in Aug-Sep 2026, down from 4.5% late 2025), which does not suggest AI-driven displacement. Hacker News headlines on AI layoffs are thin and anecdotal, and there is no data on AI-exposed jobs.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "Dwarf Fortress' creator says the industry's in shambles over AI",
+          "url": "https://news.ycombinator.com/item?id=49523720"
+        },
+        {
+          "title": "Meta new layoff goal of 60% to AI after moving 30% engineers to labelers",
+          "url": "https://news.ycombinator.com/item?id=49563441"
+        },
+        {
+          "title": "Launch HN: Vespper (YC F24) – SOTA Docx MCP",
+          "url": "https://news.ycombinator.com/item?id=49881505"
+        },
+        {
+          "title": "Ask HN: I just talked to an AI-obsessed client, and I need a shower afterwards",
+          "url": "https://news.ycombinator.com/item?id=49826029"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:48:02Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-09",
+      "status": "accelerating",
+      "justification": "LMArena WebDev #1 jumped from 1688 to 1818 with four lead changes, and text #1 rose about 29 points to 1533 with three changes. Papers acknowledging AI use rose sharply on arXiv (17.7% to 26.4%), and a big batch of frontier models shipped; compute data are missing.",
+      "confidence": 4,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-09",
+          "url": "https://arxiv.org/list/cs.AI/2026-09"
+        },
+        {
+          "title": "Show HN: Nari Qwen3-TTS and Qwen3-ASR – High accuracy, low latency and cost",
+          "url": "https://news.ycombinator.com/item?id=49699267"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:48:13Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-09",
+      "status": "accelerating",
+      "justification": "Wikipedia views for 'Existential risk from AI' jumped about 7x (108,989 vs 14,541) and 'AI safety' doubled, with AI backlash and protest stories on Hacker News. Pageviews are only attention, and no polls are available.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "A coffee shop owner used AI to make a menu poster. Then came the angry DMs",
+          "url": "https://news.ycombinator.com/item?id=49731395"
+        },
+        {
+          "title": "US Republicans revolt against Flock AI surveillance as backlash intensifies",
+          "url": "https://news.ycombinator.com/item?id=49593776"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:48:16Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-09",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no hard numbers. Hacker News headlines point to skepticism about the data center boom (Wall Street doubts, Oracle force majeure), but headlines alone don't show investment actually leveling off.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "AI needs $6T in annual revenue to justify data centre boom",
+          "url": "https://news.ycombinator.com/item?id=49898952"
+        },
+        {
+          "title": "Oracle cites 'force majeure' to shield itself on controversial data center",
+          "url": "https://news.ycombinator.com/item?id=49830037"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:48:54Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-10",
+      "status": "accelerating",
+      "justification": "The one presidential document is titled \"Inaugurating the Era of Super Intelligence,\" which is race-oriented framing. Final rules are deregulatory (e.g. ONC), and the Treasury outbound investment proposal is a China-related measure. No binding safety rules appear; the Anthropic bill story is only a proposal.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Inaugurating the Era of Super Intelligence",
+          "url": "https://www.federalregister.gov/documents/2026/10/02/2026-20321/inaugurating-the-era-of-super-intelligence"
+        },
+        {
+          "title": "Project-Level Predecisional Administrative Review Process",
+          "url": "https://www.federalregister.gov/documents/2026/10/13/2026-20890/project-level-predecisional-administrative-review-process"
+        },
+        {
+          "title": "Big Tech Oligarchs Have a Terrible Plan for Humanity",
+          "url": "https://news.ycombinator.com/item?id=50153403"
+        },
+        {
+          "title": "Meta Uses A.I. Data Centers to Avoid Billions in Federal Taxes",
+          "url": "https://news.ycombinator.com/item?id=49921118"
+        },
+        {
+          "title": "Anthropic's proposed AI safety bill only kicks in if 50 deaths or $1B in damages",
+          "url": "https://news.ycombinator.com/item?id=50141429"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:48:58Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-10",
+      "status": "stabilizing",
+      "justification": "Unemployment fell from 4.4-4.5% in late 2025 to 4.1% in October 2026, and payrolls kept rising to 159,215k. No credible AI-attributed layoffs appeared; the Hacker News hits are unrelated to job losses. This is modest evidence, and the sector-level data is missing.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "FRED: Nonfarm payroll employment (thousands)",
+          "url": "https://fred.stlouisfed.org/series/PAYEMS"
+        },
+        {
+          "title": "LayerFS: A filesystem for AI coding agents",
+          "url": "https://news.ycombinator.com/item?id=50179857"
+        },
+        {
+          "title": "Cisco gives engineer unlimited AI tokens to rewrite legacy code",
+          "url": "https://news.ycombinator.com/item?id=50304122"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:49:27Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-10",
+      "status": "unclear",
+      "justification": "Mixed evidence: AI use in papers and cs.AI submissions rose, and new frontier-ish models appeared (Gemini 4 Argon, MAI-Base-2 at 2.4e25 FLOP). But no evidence of capability jumps or longer autonomous tasks, and notable model count fell from 20 to 9.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-10",
+          "url": "https://arxiv.org/list/cs.AI/2026-10"
+        },
+        {
+          "title": "Show HN: Omnara – Open-source alternative to Claude Managed Agents",
+          "url": "https://news.ycombinator.com/item?id=50183892"
+        },
+        {
+          "title": "Launch HN: Simantic (YC F26) – Firmware Simulation for AI Agents",
+          "url": "https://news.ycombinator.com/item?id=50291116"
+        },
+        {
+          "title": "OpenShell – A safe, private runtime for fleets of autonomous AI agents",
+          "url": "https://news.ycombinator.com/item?id=50198675"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:50:37Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-10",
+      "status": "accelerating",
+      "justification": "A poll story reports most Americans say AI is bad for society and oppose more data centers, and Google staff resigned over military AI contracts. Wikipedia pageviews were mixed (the x-risk spike fell back), so the evidence is moderate.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "Google staff resign in backlash over its AI contracts with military",
+          "url": "https://news.ycombinator.com/item?id=50186043"
+        },
+        {
+          "title": "R/opensource bans AI-made and AI-focused projects and non-English speakers",
+          "url": "https://news.ycombinator.com/item?id=50242884"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:50:41Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-10",
+      "status": "unclear",
+      "justification": "FRED data was unavailable, so there are no wage, productivity or investment figures. Headlines point to financing strain and local pushback on AI data centers, but they are attention signals, not measured outcomes.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Show HN: OpenChart – OSS TradingView alternative with your own AI agent",
+          "url": "https://news.ycombinator.com/item?id=49979793"
+        },
+        {
+          "title": "Banks are now trying to offload the AI data center debt they just underwrote",
+          "url": "https://news.ycombinator.com/item?id=50092664"
+        },
+        {
+          "title": "Meta Uses A.I. Data Centers to Avoid Billions in Federal Taxes",
+          "url": "https://news.ycombinator.com/item?id=49921118"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "backfill",
+      "classified_at": "2026-12-20T20:51:19Z"
+    },
+    {
+      "signal": "policy",
+      "period": "2026-11",
+      "status": "unclear",
+      "justification": "The one relevant item is a Commerce final rule on remote access to advanced semiconductors, a US–China export control with a race framing. Other AI-tagged rules are routine, and there were no presidential documents or clear binding safety rules.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Medical Devices; Hematology and Pathology Devices; Classification of the Digital Cervical Cytology Slide Imaging System With Artificial Intelligence Algorithm",
+          "url": "https://www.federalregister.gov/documents/2026/11/05/2026-22593/medical-devices-hematology-and-pathology-devices-classification-of-the-digital-cervical-cytology"
+        },
+        {
+          "title": "Addressing Remote Access to Advanced Semiconductors",
+          "url": "https://www.federalregister.gov/documents/2026/11/19/2026-23529/addressing-remote-access-to-advanced-semiconductors"
+        },
+        {
+          "title": "Oracle files to sell $20B in new stock, bonds to finance AI buildout",
+          "url": "https://news.ycombinator.com/item?id=50342284"
+        },
+        {
+          "title": "How Billions in Safe Insurance Money Is Being Bet on A.I. Debt",
+          "url": "https://news.ycombinator.com/item?id=50520148"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-20T20:51:24Z"
+    },
+    {
+      "signal": "labor",
+      "period": "2026-11",
+      "status": "stabilizing",
+      "justification": "Unemployment fell to 4.0% from 4.5% a year earlier, and payrolls are up about 760k over the year. No credible AI-attributed layoffs appear; the Hacker News items are weak and unrelated. The data is not AI-exposed-sector specific.",
+      "confidence": 3,
+      "sources": [
+        {
+          "title": "FRED: Unemployment rate (%)",
+          "url": "https://fred.stlouisfed.org/series/UNRATE"
+        },
+        {
+          "title": "FRED: Nonfarm payroll employment (thousands)",
+          "url": "https://fred.stlouisfed.org/series/PAYEMS"
+        },
+        {
+          "title": "Ask HN: I have been unemployed for 2y. 15 years of experience, US. What to do?",
+          "url": "https://news.ycombinator.com/item?id=50583761"
+        },
+        {
+          "title": "Gitbook Breached",
+          "url": "https://news.ycombinator.com/item?id=50354336"
+        },
+        {
+          "title": "Show HN: Flat fee inference limited by speed, not tokens",
+          "url": "https://news.ycombinator.com/item?id=50690687"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-20T20:51:45Z"
+    },
+    {
+      "signal": "technology",
+      "period": "2026-11",
+      "status": "unclear",
+      "justification": "Mixed: a new #1 on WebDev (Claude Fable 5.2, +12 rating over last month) and rising AI use in papers point up, but the main LMArena leader was flat and compute is unknown. Anthropic pausing releases and falling cs.AI submissions add ambiguity.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Epoch AI: Notable AI Models dataset (CC BY 4.0)",
+          "url": "https://epoch.ai/data/notable-ai-models"
+        },
+        {
+          "title": "Epoch AI: AI use in research (CC BY 4.0)",
+          "url": "https://epoch.ai/data/ai-research-use"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "LMArena leaderboard dataset (CC BY 4.0)",
+          "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+        },
+        {
+          "title": "arXiv listing: cs.AI, 2026-11",
+          "url": "https://arxiv.org/list/cs.AI/2026-11"
+        },
+        {
+          "title": "Show HN: A decent text-to-image model trained for ~$20K (Apache 2.0 Weights)",
+          "url": "https://news.ycombinator.com/item?id=50368208"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-20T20:51:56Z"
+    },
+    {
+      "signal": "opinion",
+      "period": "2026-11",
+      "status": "unclear",
+      "justification": "Wikipedia views for 'AI safety' rose month over month and are well above last year, but views of 'Artificial intelligence' fell from October and other topics slipped. HN items hint at some organized opposition (Google workers, Anthropic IPO protesters), but there are no polls and GDELT is unavailable.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "Wikipedia: Artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        },
+        {
+          "title": "Wikipedia: AI safety",
+          "url": "https://en.wikipedia.org/wiki/AI_safety"
+        },
+        {
+          "title": "Wikipedia: Technological unemployment",
+          "url": "https://en.wikipedia.org/wiki/Technological_unemployment"
+        },
+        {
+          "title": "Wikipedia: Existential risk from artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Existential_risk_from_artificial_intelligence"
+        },
+        {
+          "title": "Tell HN: Don't use AI to write your comments or they'll get automatically killed",
+          "url": "https://news.ycombinator.com/item?id=50685061"
+        },
+        {
+          "title": "Amodei Says AI Will Cure Cancer in a Decade. Doctors Are Skeptical",
+          "url": "https://news.ycombinator.com/item?id=50484110"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-20T20:51:59Z"
+    },
+    {
+      "signal": "economy",
+      "period": "2026-11",
+      "status": "stabilizing",
+      "justification": "FRED data was unavailable, so only headlines remain. They point to a pullback: AI stocks slid, about $2.5T came off the Nasdaq, and midterm results raised data center risks. This is thin, attention-based evidence.",
+      "confidence": 2,
+      "sources": [
+        {
+          "title": "The AI Boom May Be Sowing Seeds of Another Financial Crisis",
+          "url": "https://news.ycombinator.com/item?id=50358414"
+        },
+        {
+          "title": "Qualcomm Cloud AI 100 Ultra – 150W AI Accelerator Card with 128GB at 548GB/s",
+          "url": "https://news.ycombinator.com/item?id=50370654"
+        },
+        {
+          "title": "American Voters Overwhelmingly Reject AI Data Centers",
+          "url": "https://news.ycombinator.com/item?id=50373505"
+        },
+        {
+          "title": "AI Users have workdays up to 90 min longer than non-users",
+          "url": "https://news.ycombinator.com/item?id=50439686"
+        }
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "run": "scheduled",
+      "classified_at": "2026-12-20T20:52:37Z"
+    }
+  ],
+  "share": "AI Singularity Signals · Nov 2026\n🟩▼ Overall: stabilizing\n⬜● Policy\n🟩▼ Labor market\n⬜● Technology\n⬜● Public opinion\n🟩▼ Economy\nhttps://ai-signals.langd0n.com/"
+}
