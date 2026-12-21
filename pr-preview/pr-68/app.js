@@ -165,6 +165,66 @@ function renderOverall(overall, share) {
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
+// History as a line: up for accelerating, middle for unclear, down for stabilizing, one point a month.
+// "No change" sits at the level it carries forward. Filled points are monthly runs; hollow points were
+// added later from older data; a month without a reading breaks the line.
+const LEVEL = { accelerating: 0, unclear: 1, stabilizing: 2 };
+const LEVEL_LABEL = ["▲ Accelerating", "? Unclear", "▼ Stabilizing"];
+
+function trend(name, byPeriod, periods) {
+  const W = 300, H = 92, X0 = 92, X1 = 290, Y = [12, 38, 64];
+  const x = (i) => (periods.length === 1 ? X1 : X0 + (i * (X1 - X0)) / (periods.length - 1));
+  const chart = svg("svg", { class: "trend", viewBox: `0 0 ${W} ${H}`, role: "img" });
+  LEVEL_LABEL.forEach((t, k) => {
+    chart.append(svg("line", { class: "trend-grid", x1: X0 - 6, x2: W, y1: Y[k], y2: Y[k] }));
+    const label = svg("text", { class: "trend-level", x: 0, y: Y[k] + 4 });
+    label.textContent = t;
+    chart.append(label);
+  });
+  const points = [];
+  const counts = {};
+  let carry = 1;
+  periods.forEach((p, i) => {
+    const e = byPeriod.get(p);
+    const st = e ? knownStatus(e.status) : null;
+    if (!st) { points.push(null); return; }
+    if (st in LEVEL) carry = LEVEL[st];
+    counts[STATUS[st].label] = (counts[STATUS[st].label] ?? 0) + 1;
+    points.push({ p, st, x: x(i), y: Y[carry], run: e.run === "scheduled" ? "scheduled" : "backfill" });
+  });
+  let d = "";
+  points.forEach((pt, i) => {
+    if (!pt) return;
+    d += `${points[i - 1] ? "L" : "M"}${pt.x} ${pt.y} `;
+  });
+  if (d) chart.append(svg("path", { class: "trend-line", d }));
+  points.forEach((pt, i) => {
+    if (!pt) return;
+    const dot = svg("circle", { class: "trend-dot", cx: pt.x, cy: pt.y, r: i === points.length - 1 ? 6.5 : 4.5 });
+    dot.dataset.status = pt.st;
+    dot.dataset.run = pt.run;
+    const title = svg("title");
+    title.textContent = `${formatPeriod(pt.p)}: ${STATUS[pt.st].label}${pt.run === "backfill" ? " (added later from older data)" : ""}`;
+    dot.append(title);
+    chart.append(dot);
+  });
+  for (const [i, anchor] of [[0, "start"], [periods.length - 1, "end"]]) {
+    const t = svg("text", { class: "trend-axis", x: i === 0 ? X0 - 4 : X1 + 4, y: H - 2, "text-anchor": anchor });
+    t.textContent = formatPeriod(periods[i], "short");
+    chart.append(t);
+  }
+  const summary = Object.entries(counts).map(([k, n]) => `${k.toLowerCase()} ${n}`).join(", ");
+  chart.setAttribute("aria-label", `${name} history, ${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}: ${summary || "no readings"}.`);
+  // The month-by-month list, for screen readers.
+  const list = el("ol", { class: "visually-hidden" });
+  for (const p of periods) {
+    const e = byPeriod.get(p);
+    const st = e ? knownStatus(e.status) : null;
+    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}` }));
+  }
+  return el("div", { class: "history" }, el("span", { class: "history-label", text: "History" }), chart, list);
+}
+
 function renderCard(signal, entries, periods, pageModel) {
   const byPeriod = new Map(entries.map((e) => [e.period, e]));
   const newest = entries.length ? entries.reduce((a, b) => (b.period > a.period ? b : a)) : null;
@@ -175,7 +235,6 @@ function renderCard(signal, entries, periods, pageModel) {
   const status = latest ? knownStatus(latest.status) : null;
   const lastStatus = newest ? knownStatus(newest.status) : null;
   const name = String(signal.name ?? signal.id);
-  const runLabel = (e) => (e.run === "scheduled" ? "scheduled" : "backfilled");
   // A no_change month carries forward the newest earlier reading that had a direction (one with minutes).
   const carriedFrom = status === "no_change"
     ? entries.filter((e) => e.period < latest.period && MINUTES_TO_MIDNIGHT[knownStatus(e.status)])
@@ -183,9 +242,6 @@ function renderCard(signal, entries, periods, pageModel) {
     : null;
   const carried = carriedFrom ? knownStatus(carriedFrom.status) : null;
   const statusText = carried ? `No change since ${formatPeriod(carriedFrom.period)}` : null;
-  const label = carried
-    ? `${name}: ${statusText}. Hands show that reading: ${STATUS[carried].label}, ${MINUTES_TO_MIDNIGHT[carried]} minutes to midnight.`
-    : dialLabel(name, status);
 
   const card = el("article", { class: "card", "aria-labelledby": `sig-${signal.id}` });
   if (status) card.dataset.status = status;
@@ -202,7 +258,8 @@ function renderCard(signal, entries, periods, pageModel) {
     // The page meta line names the model; a card names it only when it differs.
     if (latest.model !== pageModel) info.append(el("p", { class: "meta-line model-id", text: String(latest.model ?? "model unknown") }));
   }
-  card.append(el("div", { class: "reading" }, dial(status, label, carried), info));
+  card.append(el("div", { class: "reading" }, info));
+  if (periods.length) card.append(trend(name, byPeriod, periods));
 
   let note = "No reading yet for this signal.";
   if (latest) note = String(latest.justification ?? "");
@@ -211,32 +268,6 @@ function renderCard(signal, entries, periods, pageModel) {
   }
   card.append(el("p", { class: "justification", text: note }));
   if (latest) card.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?signal=${encodeURIComponent(signal.id)}&month=${latest.period}`, text: "Read the brief →" })));
-
-  if (periods.length) {
-    const strip = el("ol", { class: "strip", "aria-label": `${name} history, oldest to newest` });
-    for (const p of periods) {
-      const e = byPeriod.get(p);
-      const st = e ? knownStatus(e.status) : null;
-      const mark = el("li", { class: st ? "mark" : "mark none" });
-      if (st) {
-        mark.dataset.status = st;
-        mark.dataset.run = e.run === "scheduled" ? "scheduled" : "backfill";
-        mark.textContent = STATUS[st].glyph;
-        mark.title = `${formatPeriod(p)}: ${STATUS[st].label} (${runLabel(e)})`;
-      } else {
-        mark.textContent = "–";
-        mark.title = `${formatPeriod(p)}: no reading`;
-      }
-      mark.setAttribute("aria-label", mark.title);
-      strip.append(mark);
-    }
-    card.append(el("div", { class: "history" },
-      el("span", { class: "history-label", text: "History" }),
-      el("div", { class: "strip-box" }, strip,
-        el("div", { class: "strip-axis", "aria-hidden": "true" },
-          el("span", { text: formatPeriod(periods[0], "short") }),
-          el("span", { text: formatPeriod(periods[periods.length - 1], "short") })))));
-  }
 
   const sources = Array.isArray(latest?.sources) ? latest.sources : [];
   if (sources.length) {
