@@ -18,7 +18,7 @@ def share_text(entries, signals, overall):
     period = overall["period"]
     status = {e["signal"]: e["status"] for e in entries if e["period"] == period}
     month = date.fromisoformat(period + "-01").strftime("%b %Y")
-    lines = [f"AI 2027 Signals · {month}", f"{SYMBOL[overall['status']]} Overall: {overall['status']}"]
+    lines = [f"AI Singularity Signals · {month}", f"{SYMBOL[overall['status']]} Overall: {overall['status']}"]
     lines += [f"{SYMBOL.get(status.get(s['id']), NO_READING)} {s['name']}" for s in signals]
     lines.append(SITE)
     return "\n".join(lines)

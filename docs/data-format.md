@@ -10,7 +10,7 @@ The pipeline writes this file and the site reads it. Change the format only in a
   "period": "month",
   "overall": { "period": "2026-09", "status": "unclear", "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed." },
   "overall_by_period": { "2026-09": { "status": "unclear", "justification": "..." } },
-  "share": "AI 2027 Signals · Sep 2026\n⬜● Overall: unclear\n...\nhttps://ai-signals.langd0n.com/",
+  "share": "AI Singularity Signals · Sep 2026\n⬜● Overall: unclear\n...\nhttps://ai-signals.langd0n.com/",
   "signals": [
     { "id": "policy", "name": "Policy", "accelerating": "...", "stabilizing": "..." }
   ],
