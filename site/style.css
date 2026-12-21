@@ -71,8 +71,9 @@ a:hover { color: var(--accent); }
 .reading-month:empty { display: none; }
 .updated { font: 0.85rem/1.4 var(--mono); color: var(--muted); margin: 0; }
 
-.overall { display: flex; gap: 20px; align-items: center; background: var(--surface); border: 1px solid var(--rule); padding: 20px; }
+.overall { position: relative; display: flex; gap: 20px; align-items: center; background: var(--surface); border: 1px solid var(--rule); padding: 20px; }
 .overall .dial { width: 120px; flex: none; }
+.overall:has(.share) { padding-right: 60px; }
 .overall h2 { font: 600 0.8rem/1 var(--sans); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 8px; }
 .overall p { margin: 0; }
 .overall .note { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
@@ -224,8 +225,9 @@ a:hover { color: var(--accent); }
 .brief-foot { font: 0.8rem/1.5 var(--mono); color: var(--muted); margin-top: 28px; }
 .brief-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9rem; }
 .card-link { font-size: 0.85rem; margin: 0; }
-.share { margin: 10px 0 0; font-size: 0.85rem; }
-.share-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); padding: 4px 10px; cursor: pointer; }
-.share-button:hover, .share-button:focus-visible { border-color: var(--accent); }
+.share { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 0.8rem; }
+.share-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); cursor: pointer; }
+.share-button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share-button:hover, .share-button:focus-visible { border-color: var(--accent); color: var(--accent); }
 .share-status { color: var(--muted); }
 .share-text { font: 0.85rem/1.4 var(--mono); white-space: pre-wrap; margin: 8px 0 0; }

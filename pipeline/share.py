@@ -6,8 +6,9 @@ Deterministic, from the readings only: no model-written text, so nothing is post
 from datetime import date
 
 SITE = "https://ai-signals.langd0n.com/"
-SYMBOL = {"accelerating": "▲", "stabilizing": "▼", "unclear": "●", "no_change": "="}
-NO_READING = "–"
+# A colored square for the glance, plus a symbol that still reads without color.
+SYMBOL = {"accelerating": "🟥▲", "stabilizing": "🟩▼", "unclear": "⬜●", "no_change": "⬜="}
+NO_READING = "⬜–"
 
 
 def share_text(entries, signals, overall):
@@ -17,7 +18,7 @@ def share_text(entries, signals, overall):
     period = overall["period"]
     status = {e["signal"]: e["status"] for e in entries if e["period"] == period}
     month = date.fromisoformat(period + "-01").strftime("%b %Y")
-    lines = [f"AI 2027 Signals · {month}", f"{SYMBOL[overall['status']]} Overall: {overall['status']}"]
+    lines = [f"AI Singularity Signals · {month}", f"{SYMBOL[overall['status']]} Overall: {overall['status']}"]
     lines += [f"{SYMBOL.get(status.get(s['id']), NO_READING)} {s['name']}" for s in signals]
     lines.append(SITE)
     return "\n".join(lines)

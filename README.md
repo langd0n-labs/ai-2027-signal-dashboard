@@ -1,4 +1,4 @@
-# AI 2027 Early Warning Dashboard
+# AI Singularity Signals
 
 This project tracks five key indicators to assess whether the world is trending toward the speculative “AI 2027” disruption scenario. It presents a public-facing narrative dashboard (hosted via GitHub Pages) that updates automatically via a backend signal-monitoring pipeline. This document outlines the architecture, signal sources, and design rationale — allowing future continuation or handoff.
 
