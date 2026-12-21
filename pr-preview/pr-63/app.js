@@ -119,10 +119,13 @@ function statusLine(status, text = null) {
     el("span", { text: text ?? STATUS[status].label }));
 }
 
-// Share button: copies `share` from signals.json, a plain-text summary built by the pipeline.
-function shareButton(text) {
+// Share icon: copies `share` from signals.json, a plain-text summary built by the pipeline.
+// `fallback` is where the text appears for manual copying when the clipboard is unavailable.
+function shareButton(text, fallback) {
   const status = el("span", { class: "share-status", role: "status" });
-  const button = el("button", { type: "button", class: "share-button", text: "Share this month" });
+  const icon = svg("svg", { viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" });
+  for (const d of ["M12 3v12", "M7 8l5-5 5 5", "M5 12v8h14v-8"]) icon.append(svg("path", { d }));
+  const button = el("button", { type: "button", class: "share-button", "aria-label": "Share this month", title: "Share this month" }, icon);
   button.addEventListener("click", async () => {
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) {
@@ -130,14 +133,14 @@ function shareButton(text) {
         return;
       }
       await navigator.clipboard.writeText(text);
-      status.textContent = "Copied. Paste it anywhere.";
+      status.textContent = "Copied";
     } catch (err) {
       if (err?.name === "AbortError") return;
-      status.textContent = "Could not copy. Select the text below instead.";
-      if (!button.parentNode.querySelector(".share-text")) button.parentNode.after(el("pre", { class: "share-text", text }));
+      status.textContent = "Copy failed";
+      if (!fallback.querySelector(".share-text")) fallback.append(el("pre", { class: "share-text", text }));
     }
   });
-  return el("p", { class: "share" }, button, " ", status);
+  return el("div", { class: "share" }, button, status);
 }
 
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
@@ -153,12 +156,12 @@ function renderOverall(overall, share) {
     if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
     if (PERIOD_RE.test(overall.period ?? "")) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
-    if (typeof share === "string" && share) body.append(shareButton(share));
   } else {
     body.append(el("p", { text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
   box.append(dial(status, dialLabel("Overall", status)), body);
+  if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
 function renderCard(signal, entries, periods) {
