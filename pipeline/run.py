@@ -59,6 +59,11 @@ def last_complete_month(today):
     return prev_month(f"{today.year}-{today.month:02d}")
 
 
+def public_signals(signals):
+    """The signal definitions published in signals.json, from config.toml."""
+    return [{k: s[k] for k in ("id", "name", "accelerating", "stabilizing")} for s in signals]
+
+
 def merge(doc, new_entries, signals, now):
     """Replace entries with the same (signal, period); drop sample entries once real data arrives."""
     old = [] if doc.get("sample") else doc.get("entries", [])
@@ -75,7 +80,7 @@ def merge(doc, new_entries, signals, now):
         "overall": newest(history),
         "overall_by_period": history,
         "share": share_text(entries, signals, newest(history)),
-        "signals": [{k: s[k] for k in ("id", "name", "accelerating", "stabilizing")} for s in signals],
+        "signals": public_signals(signals),
         "entries": entries,
     }
 
@@ -108,7 +113,8 @@ def main(argv=None):
         doc = json.loads(DATA.read_text())
         signals = load_config()["signals"]
         history = overall_by_period(doc["entries"], [s["id"] for s in signals])
-        doc.update(overall=newest(history), overall_by_period=history, share=share_text(doc["entries"], signals, newest(history)))
+        doc.update(overall=newest(history), overall_by_period=history, share=share_text(doc["entries"], signals, newest(history)),
+                   signals=public_signals(signals))
         DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
         print(f"Overall recomputed for {len(history)} months.")
         return 0

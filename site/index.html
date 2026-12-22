@@ -16,9 +16,9 @@
       <a class="brand" href="index.html">AI Singularity <span>Signals</span></a>
       <nav class="site-nav" aria-label="Site">
       <a href="index.html" aria-current="page">Dashboard</a>
-      <a href="about.html">What is AI 2027?</a>
-      <a href="signals.html">How the signals were chosen</a>
-      <a href="method.html">How classification works</a>
+      <a href="about.html">About</a>
+      <a href="signals.html">Signals</a>
+      <a href="method.html">Method</a>
       </nav>
     </div>
   </header>
@@ -35,20 +35,17 @@
     </section>
 
     <h2 class="section-title">The five signals</h2>
+    <div class="legend" role="group" aria-label="How to read the history lines">
+      <div>Each card's line shows its reading month by month: up for accelerating, middle for unclear, down for stabilizing.</div>
+      <div><span class="dot filled" aria-hidden="true"></span> Monthly run</div>
+      <div><span class="dot" aria-hidden="true"></span> Added later from older data</div>
+      <div><span class="gap" aria-hidden="true"></span> Gap: no reading that month</div>
+    </div>
     <div id="signals" class="grid"></div>
 
-    <div class="legend" role="group" aria-label="Legend">
-      <div><span class="mark" data-status="accelerating" data-run="scheduled" aria-hidden="true">▲</span> Accelerating</div>
-      <div><span class="mark" data-status="stabilizing" data-run="scheduled" aria-hidden="true">▼</span> Stabilizing</div>
-      <div><span class="mark" data-status="unclear" data-run="scheduled" aria-hidden="true">?</span> Unclear</div>
-      <div><span class="mark" data-status="no_change" data-run="scheduled" aria-hidden="true">=</span> No change</div>
-      <div><span class="mark none" aria-hidden="true">–</span> No reading</div>
-      <div><span class="mark" data-status="unclear" data-run="scheduled" aria-hidden="true"></span> Solid: monthly run</div>
-      <div><span class="mark" data-status="unclear" data-run="backfill" aria-hidden="true"></span> Dashed: backfilled after the fact</div>
-    </div>
     <section class="weekly" aria-labelledby="weekly-title">
       <h2 id="weekly-title" class="section-title">Developments this week</h2>
-      <p class="weekly-note">What happened in one week, from sources that can be read a week at a time. These notes are not readings: they do not move the monthly dials above. Slower series (employment, wages and productivity from FRED, which are monthly or quarterly, and Epoch AI's model dataset) feed only the monthly readings.</p>
+      <p class="weekly-note">What happened this week, from the sources that update weekly. These notes do not change the monthly readings (<a href="method.html">how readings work</a>).</p>
       <p id="weekly-window" class="updated"></p>
       <div id="weekly-list" class="weekly-list"><p>Loading…</p></div>
     </section>

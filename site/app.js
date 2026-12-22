@@ -59,57 +59,50 @@ function formatDate(iso) {
   return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
+// "2026-12" -> "2027-01".
+function nextMonth(p) {
+  const [y, m] = p.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
 function knownStatus(s) {
   return Object.hasOwn(STATUS, s) ? s : null;
 }
 
-// Clock face. A status without minutes (no_change, or null for no reading) → no hands, a label instead,
-// unless `carried` (the last directional status) is given: then its hands on a faded clock.
-function dial(status, label, carried = null) {
-  const box = el("div", { class: carried ? "dial faded" : "dial" });
-  const s = svg("svg", { viewBox: "0 0 120 120", role: "img", "aria-label": label });
-  const cx = 60, cy = 60, r = 54;
+// The overall clock: the top-left of a clock face, from :42 to midnight, in the form of the Doomsday
+// Clock. The minute hand sits `seconds` before 12 (the cumulative clock from pipeline/overall.py);
+// null seconds (no reading) shows the face without hands. The face shows 18 minutes; the hand stops at its edge.
+function quarterClock(seconds, status, label) {
+  const cx = 100, cy = 112, R = 92;
   const rad = (d) => (d * Math.PI) / 180;
-  s.append(svg("circle", { class: "face", cx, cy, r }));
-  for (let i = 0; i < 60; i += 5) {
-    const a = rad(i * 6);
-    const major = i % 15 === 0;
-    const r1 = major ? r - 11 : r - 7;
-    s.append(svg("line", {
-      class: major ? "tick major" : "tick",
-      x1: cx + r1 * Math.sin(a), y1: cy - r1 * Math.cos(a),
-      x2: cx + (r - 3) * Math.sin(a), y2: cy - (r - 3) * Math.cos(a),
-    }));
+  const at = (len, deg) => [cx + len * Math.sin(rad(deg)), cy - len * Math.cos(rad(deg))];
+  const s = svg("svg", { class: "clock", viewBox: "4 -16 104 164", role: "img", "aria-label": label });
+  const [fx, fy] = at(R, -108);
+  s.append(svg("path", { class: "face", d: `M${cx},${cy} L${fx},${fy} A${R},${R} 0 0 1 ${cx},${cy - R} Z` }));
+  const min = Number.isFinite(seconds) ? Math.min(seconds, 18 * 60) / 60 : null;
+  if (min !== null) {
+    const [wx, wy] = at(R - 6, -min * 6);
+    s.append(svg("path", { class: "wedge", d: `M${cx},${cy} L${wx},${wy} A${R - 6},${R - 6} 0 0 1 ${cx},${cy - R + 6} Z` }));
   }
-  const shown = carried ?? status;
-  const min = MINUTES_TO_MIDNIGHT[shown];
-  if (min) {
-    const minuteDeg = (60 - min) * 6;
-    const hourDeg = (11 + (60 - min) / 60) * 30;
-    // Wedge from the minute hand to midnight.
-    const wr = r - 4;
-    const sx = cx + wr * Math.sin(rad(minuteDeg)), sy = cy - wr * Math.cos(rad(minuteDeg));
-    s.append(svg("path", { class: "wedge", d: `M${cx},${cy} L${sx},${sy} A${wr},${wr} 0 0 1 ${cx},${cy - wr} Z` }));
-    const hand = (deg, len, cls) => svg("line", {
-      class: cls, x1: cx, y1: cy,
-      x2: cx + len * Math.sin(rad(deg)), y2: cy - len * Math.cos(rad(deg)),
-    });
-    s.append(hand(hourDeg, 30, "hand hour"));
-    s.append(hand(minuteDeg, 46, shown === "unclear" ? "hand minute dashed" : "hand minute"));
-    s.append(svg("circle", { class: "hub", cx, cy, r: 3.5 }));
-  } else {
-    const t = svg("text", { class: "empty-label", x: cx, y: cy + 3 });
-    t.textContent = status ? STATUS[status].label.toUpperCase() : "NO READING";
-    s.append(t);
+  for (let m = 0; m <= 18; m++) {
+    const [x1, y1] = at(R, -m * 6);
+    const [x2, y2] = at(m % 5 ? R - 5 : R - 9, -m * 6);
+    s.append(svg("line", { class: m % 5 ? "tick" : "tick major", x1, y1, x2, y2 }));
   }
-  box.append(s);
-  return box;
-}
-
-function dialLabel(name, status) {
-  if (!status) return `${name}: no reading`;
-  if (!MINUTES_TO_MIDNIGHT[status]) return `${name}: ${STATUS[status].label}.`;
-  return `${name}: ${STATUS[status].label}. Clock reads ${MINUTES_TO_MIDNIGHT[status]} minutes to midnight.`;
+  // The last two minutes before midnight, in red.
+  const [dx, dy] = at(R - 2, -12);
+  s.append(svg("path", { class: "danger", d: `M${dx},${dy} A${R - 2},${R - 2} 0 0 1 ${cx},${cy - R + 2}` }));
+  s.append(svg("line", { class: "midnight", x1: cx, y1: cy - R - 6, x2: cx, y2: cy - R + 10 }));
+  const mid = svg("text", { class: "mid-label", x: cx, y: cy - R - 9, "text-anchor": "middle" });
+  mid.textContent = "midnight";
+  s.append(mid);
+  if (min !== null) {
+    const hand = (len, deg, cls) => { const [x2, y2] = at(len, deg); return svg("line", { class: cls, x1: cx, y1: cy, x2, y2 }); };
+    s.append(hand(50, -(min / 60) * 30, "hand hour"));
+    s.append(hand(R - 14, -min * 6, status === "unclear" ? "hand minute dashed" : "hand minute"));
+  }
+  s.append(svg("circle", { class: "hub", cx, cy, r: 4.5 }));
+  return s;
 }
 
 function statusLine(status, text = null) {
@@ -144,27 +137,109 @@ function shareButton(text, fallback) {
 }
 
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
+// "10:30" from 630 seconds; "30 seconds", "1 minute 30 seconds" for a move.
+const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+function moveText(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return [m && `${m} minute${m > 1 ? "s" : ""}`, s && `${s} seconds`].filter(Boolean).join(" ");
+}
+
 function renderOverall(overall, share) {
   const box = document.getElementById("overall");
   box.replaceChildren();
   const status = overall ? knownStatus(overall.status) : null;
-  const body = el("div", {}, el("h2", { text: "Overall" }));
+  const seconds = Number.isInteger(overall?.seconds) && overall.seconds >= 0 ? overall.seconds : null;
+  const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
+  const body = el("div", { class: "overall-text" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
   delete box.dataset.status;
+  let label = "Overall: no reading.";
   if (status) {
     box.dataset.status = status;
+    label = `Overall: ${STATUS[status].label}.`;
+    // Data without the clock fields (an older signals.json) still shows the month's direction.
+    if (seconds !== null) {
+      label = `Overall: ${clockText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
+      body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: clockText(seconds) }), " to midnight"));
+      const change = Number(overall.change_seconds) || 0;
+      body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
+    }
     body.append(statusLine(status));
-    if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
-    if (PERIOD_RE.test(overall.period ?? "")) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
+    body.append(el("p", { class: "wink" }, "Midnight is the AI 2027 scenario. The clock is a reading, not a forecast. ",
+      el("a", { href: "method.html#overall", text: "How the clock moves" })));
+    if (month) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
   } else {
-    body.append(el("p", { text: "No reading" }));
+    body.append(el("p", { class: "minutes", text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
-  box.append(dial(status, dialLabel("Overall", status)), body);
+  box.append(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label)), body);
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
-function renderCard(signal, entries, periods) {
+// History as a line: up for accelerating, middle for unclear, down for stabilizing, one point a month.
+// "No change" sits at the level it carries forward. Filled points are monthly runs; hollow points were
+// added later from older data; a month without a reading breaks the line.
+const LEVEL = { accelerating: 0, unclear: 1, stabilizing: 2 };
+const LEVEL_LABEL = ["▲ Accelerating", "? Unclear", "▼ Stabilizing"];
+
+function trend(name, byPeriod, periods) {
+  const W = 300, H = 92, X0 = 92, X1 = 290, Y = [12, 38, 64];
+  const x = (i) => (periods.length === 1 ? X1 : X0 + (i * (X1 - X0)) / (periods.length - 1));
+  const chart = svg("svg", { class: "trend", viewBox: `0 0 ${W} ${H}`, role: "img" });
+  LEVEL_LABEL.forEach((t, k) => {
+    chart.append(svg("line", { class: "trend-grid", x1: X0 - 6, x2: W, y1: Y[k], y2: Y[k] }));
+    const label = svg("text", { class: "trend-level", x: 0, y: Y[k] + 4 });
+    label.textContent = t;
+    chart.append(label);
+  });
+  const points = [];
+  const counts = {};
+  let carry = 1;
+  periods.forEach((p, i) => {
+    const e = byPeriod.get(p);
+    const st = e ? knownStatus(e.status) : null;
+    if (!st) { points.push(null); return; }
+    if (st in LEVEL) carry = LEVEL[st];
+    counts[STATUS[st].label] = (counts[STATUS[st].label] ?? 0) + 1;
+    points.push({ p, st, x: x(i), y: Y[carry], run: e.run === "scheduled" ? "scheduled" : "backfill" });
+  });
+  let d = "";
+  points.forEach((pt, i) => {
+    if (!pt) return;
+    d += `${points[i - 1] ? "L" : "M"}${pt.x} ${pt.y} `;
+  });
+  if (d) chart.append(svg("path", { class: "trend-line", d }));
+  points.forEach((pt, i) => {
+    if (!pt) return;
+    const dot = svg("circle", { class: "trend-dot", cx: pt.x, cy: pt.y, r: i === points.length - 1 ? 6.5 : 4.5 });
+    dot.dataset.status = pt.st;
+    dot.dataset.run = pt.run;
+    const title = svg("title");
+    title.textContent = `${formatPeriod(pt.p)}: ${STATUS[pt.st].label}${pt.run === "backfill" ? " (added later from older data)" : ""}`;
+    dot.append(title);
+    chart.append(dot);
+  });
+  const ends = periods.length === 1 ? [[0, "end"]] : [[0, "start"], [periods.length - 1, "end"]];
+  for (const [i, anchor] of ends) {
+    const t = svg("text", { class: "trend-axis", x: i === 0 ? X0 - 4 : X1 + 4, y: H - 2, "text-anchor": anchor });
+    t.textContent = formatPeriod(periods[i], "short");
+    chart.append(t);
+  }
+  const summary = Object.entries(counts).map(([k, n]) => `${k.toLowerCase()} ${n}`).join(", ");
+  const span = periods.length === 1 ? formatPeriod(periods[0]) : `${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}`;
+  chart.setAttribute("aria-label", `${name} history, ${span}: ${summary || "no readings"}.`);
+  // The month-by-month list, for screen readers.
+  const list = el("ol", { class: "visually-hidden" });
+  for (const p of periods) {
+    const e = byPeriod.get(p);
+    const st = e ? knownStatus(e.status) : null;
+    const later = st && e.run !== "scheduled" ? " (added later from older data)" : "";
+    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}${later}` }));
+  }
+  return el("div", { class: "history" }, el("span", { class: "history-label", text: "History" }), chart, list);
+}
+
+function renderCard(signal, entries, periods, pageModel) {
   const byPeriod = new Map(entries.map((e) => [e.period, e]));
   const newest = entries.length ? entries.reduce((a, b) => (b.period > a.period ? b : a)) : null;
   // The card speaks for the newest month on the dashboard. A signal whose newest entry is older than
@@ -174,7 +249,6 @@ function renderCard(signal, entries, periods) {
   const status = latest ? knownStatus(latest.status) : null;
   const lastStatus = newest ? knownStatus(newest.status) : null;
   const name = String(signal.name ?? signal.id);
-  const runLabel = (e) => (e.run === "scheduled" ? "scheduled" : "backfilled");
   // A no_change month carries forward the newest earlier reading that had a direction (one with minutes).
   const carriedFrom = status === "no_change"
     ? entries.filter((e) => e.period < latest.period && MINUTES_TO_MIDNIGHT[knownStatus(e.status)])
@@ -182,26 +256,24 @@ function renderCard(signal, entries, periods) {
     : null;
   const carried = carriedFrom ? knownStatus(carriedFrom.status) : null;
   const statusText = carried ? `No change since ${formatPeriod(carriedFrom.period)}` : null;
-  const label = carried
-    ? `${name}: ${statusText}. Hands show that reading: ${STATUS[carried].label}, ${MINUTES_TO_MIDNIGHT[carried]} minutes to midnight.`
-    : dialLabel(name, status);
 
   const card = el("article", { class: "card", "aria-labelledby": `sig-${signal.id}` });
   if (status) card.dataset.status = status;
 
   card.append(el("div", { class: "card-head" },
-    el("h3", { id: `sig-${signal.id}`, text: name }),
-    current ? el("span", { class: "period", text: formatPeriod(current) }) : null));
+    el("h3", { id: `sig-${signal.id}`, text: name })));
 
   const info = el("div", {}, statusLine(status, statusText));
   if (latest) {
     const c = Number(latest.confidence);
     const conf = Number.isInteger(c) && c >= 1 && c <= 5 ? `${c}/5` : "unknown";
-    info.append(el("p", { class: "meta-line", text: `Confidence ${conf}` }));
-    info.append(el("p", { class: "meta-line", text: latest.run === "scheduled" ? "Monthly run" : "Backfilled" }));
-    info.append(el("p", { class: "meta-line model", text: String(latest.model ?? "model unknown") }));
+    info.append(el("p", { class: "meta-line", text: `Model confidence ${conf}` }));
+    if (latest.run !== "scheduled") info.append(el("p", { class: "meta-line", text: "Added later from older data" }));
+    // The page meta line names the model; a card names it only when it differs.
+    if (latest.model !== pageModel) info.append(el("p", { class: "meta-line model-id", text: String(latest.model ?? "model unknown") }));
   }
-  card.append(el("div", { class: "reading" }, dial(status, label, carried), info));
+  card.append(el("div", { class: "reading" }, info));
+  if (periods.length) card.append(trend(name, byPeriod, periods));
 
   let note = "No reading yet for this signal.";
   if (latest) note = String(latest.justification ?? "");
@@ -211,32 +283,6 @@ function renderCard(signal, entries, periods) {
   card.append(el("p", { class: "justification", text: note }));
   if (latest) card.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?signal=${encodeURIComponent(signal.id)}&month=${latest.period}`, text: "Read the brief →" })));
 
-  if (periods.length) {
-    const strip = el("ol", { class: "strip", "aria-label": `${name} history, oldest to newest` });
-    for (const p of periods) {
-      const e = byPeriod.get(p);
-      const st = e ? knownStatus(e.status) : null;
-      const mark = el("li", { class: st ? "mark" : "mark none" });
-      if (st) {
-        mark.dataset.status = st;
-        mark.dataset.run = e.run === "scheduled" ? "scheduled" : "backfill";
-        mark.textContent = STATUS[st].glyph;
-        mark.title = `${formatPeriod(p)}: ${STATUS[st].label} (${runLabel(e)})`;
-      } else {
-        mark.textContent = "–";
-        mark.title = `${formatPeriod(p)}: no reading`;
-      }
-      mark.setAttribute("aria-label", mark.title);
-      strip.append(mark);
-    }
-    card.append(el("div", { class: "history" },
-      el("span", { class: "history-label", text: "History" }),
-      el("div", { class: "strip-box" }, strip,
-        el("div", { class: "strip-axis", "aria-hidden": "true" },
-          el("span", { text: formatPeriod(periods[0], "short") }),
-          el("span", { text: formatPeriod(periods[periods.length - 1], "short") })))));
-  }
-
   const sources = Array.isArray(latest?.sources) ? latest.sources : [];
   if (sources.length) {
     const ul = el("ul");
@@ -245,7 +291,7 @@ function renderCard(signal, entries, periods) {
       const url = safeUrl(s?.url);
       ul.append(el("li", {}, url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
     }
-    card.append(el("div", { class: "sources" }, el("h4", { text: "Sources" }), ul));
+    card.append(el("details", { class: "sources" }, el("summary", { text: `Sources (${sources.length})` }), ul));
   }
   return card;
 }
@@ -256,9 +302,18 @@ function renderDashboard(data) {
   renderOverall(data.overall ?? null, data.share);
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
-  const periods = [...new Set(entries.map((e) => e.period))].sort().slice(-12);
+  // Every calendar month from the first reading to the newest, so a month with no readings at all
+  // shows as a gap rather than being skipped.
+  const seen = [...new Set(entries.map((e) => e.period))].sort();
+  const periods = [];
+  for (let p = seen[0]; p && p <= seen[seen.length - 1]; p = nextMonth(p)) periods.push(p);
+  periods.splice(0, Math.max(0, periods.length - 12));
+  // The model that made most of the newest month's readings; named once, in the page meta line.
+  const tally = new Map();
+  for (const e of entries) if (e.period === periods[periods.length - 1] && e.model) tally.set(e.model, (tally.get(e.model) ?? 0) + 1);
+  const pageModel = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   document.getElementById("signals").replaceChildren(...(data.signals ?? []).map((s) =>
-    renderCard(s, entries.filter((e) => e.signal === s.id), periods)));
+    renderCard(s, entries.filter((e) => e.signal === s.id), periods, pageModel)));
 
   // The month assessed comes from the entries, not from `updated`, which is when the file was generated:
   // September readings generated in October must not read as October. Newest period wins, so a backfill
@@ -270,7 +325,8 @@ function renderDashboard(data) {
   // dashboard is on the page, and a screen reader announces that it loaded.
   const kind = !entries.length ? "No data" : data.sample ? "Sample data" : "Real data";
   const generated = data.updated ? `Generated ${formatDate(data.updated)}` : "Not generated yet";
-  document.getElementById("updated").textContent = `${kind} · ${generated}`;
+  const by = pageModel ? ` · Classified by ${pageModel}` : "";
+  document.getElementById("updated").textContent = `${kind}${by} · ${generated}`;
 }
 
 const WEEKLY_STATE = {
