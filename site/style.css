@@ -99,7 +99,9 @@ a:hover { color: var(--accent); }
 .overall p { margin: 0; }
 .overall .minutes { font: 500 1.4rem/1.15 var(--serif); margin: 0 0 8px; }
 .overall .num { display: block; font: 500 4rem/0.95 var(--serif); letter-spacing: -0.02em; }
-.overall .status { font-size: 1.8rem; color: var(--c); }
+.overall .move { font: 600 0.95rem/1.3 var(--sans); color: var(--paper); margin: 0 0 4px; }
+.overall .status { font-size: 1.4rem; color: var(--c); }
+.overall .wink a { color: var(--dim); }
 .overall .note { color: #e4ddcf; font-size: 0.9rem; margin-top: 6px; }
 .overall .wink { font: italic 0.88rem/1.4 var(--serif); color: var(--dim); margin: 8px 0 6px; }
 .overall a { color: var(--paper); }

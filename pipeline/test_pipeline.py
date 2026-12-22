@@ -217,10 +217,10 @@ class Prompt(unittest.TestCase):
 
 def good_doc():
     from overall import overall_for
-    o = overall_for(["unclear"])
+    o = {**overall_for(["unclear"]), "seconds": 900, "change_seconds": 0}
     return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy", "name": "Policy"}],
             "overall": {"period": "2026-04", **o}, "overall_by_period": {"2026-04": o},
-            "share": "AI Singularity Signals · Apr 2026\n⬜● Overall: unclear\n⬜● Policy\nhttps://ai-signals.langd0n.com/", "entries": [{
+            "share": "AI Singularity Signals · Apr 2026\n🕛 15:00 to midnight\n⬜● Overall: unclear\n⬜● Policy\nhttps://ai-signals.langd0n.com/", "entries": [{
         "signal": "policy", "period": "2026-04", "status": "unclear", "justification": "Mixed.", "confidence": 2,
         "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}], "provider": "anthropic",
         "model": "m", "run": "backfill", "classified_at": "2026-10-09T00:00:00Z"}]}
@@ -281,6 +281,29 @@ class Overall(unittest.TestCase):
         history = overall_by_period(doc["entries"], [s["id"] for s in load_config()["signals"]])
         self.assertEqual(doc["overall_by_period"], history)
         self.assertEqual(doc["overall"], newest(history))
+
+    def test_clock_is_cumulative(self):
+        from overall import START_SECONDS, STEP_SECONDS, clock_text, overall_by_period
+        ids = ("policy", "labor", "technology", "opinion", "economy")
+        word = {"a": "accelerating", "s": "stabilizing", "u": "unclear", "n": "no_change"}
+        months = {"2026-04": "aaauu", "2026-05": "uuunn", "2026-06": "sssau"}
+        entries = [entry(i, p, word[c]) for p, code in months.items() for i, c in zip(ids, code)]
+        entries.append(entry("policy", "2026-07", "accelerating"))  # incomplete month: no reading, no move
+        history = overall_by_period(entries, ids)
+        self.assertEqual([history[p]["seconds"] for p in months],
+                         [START_SECONDS - 3 * STEP_SECONDS, START_SECONDS - 3 * STEP_SECONDS, START_SECONDS - STEP_SECONDS])
+        self.assertEqual([history[p]["change_seconds"] for p in months], [-90, 0, 60])
+        self.assertIsNone(history["2026-07"])
+        self.assertEqual(clock_text(630), "10:30")
+
+    def test_clock_stops_at_midnight(self):
+        from overall import START_SECONDS, STEP_SECONDS, overall_by_period
+        ids = ("policy", "labor", "technology", "opinion", "economy")
+        n = START_SECONDS // (5 * STEP_SECONDS) + 2
+        entries = [entry(i, f"20{27 + m // 12}-{m % 12 + 1:02d}", "accelerating") for m in range(n) for i in ids]
+        history = overall_by_period(entries, ids)
+        self.assertEqual(history[max(history)]["seconds"], 0)
+        self.assertEqual(history[max(history)]["change_seconds"], 0)
 
     def test_check_data_catches_stale_overall(self):
         doc = good_doc()
@@ -630,7 +653,7 @@ class CheckData(unittest.TestCase):
         doc = good_doc()
         doc["entries"][0]["status"] = "no_change"
         from overall import overall_for
-        o = overall_for(["no_change"])
+        o = {**overall_for(["no_change"]), "seconds": 900, "change_seconds": 0}
         doc["overall"], doc["overall_by_period"] = {"period": "2026-04", **o}, {"2026-04": o}
         doc["share"] = doc["share"].replace("⬜● Overall: unclear\n⬜● Policy", "⬜● Overall: unclear\n⬜= Policy")
         self.assertEqual(problems(doc), [])
@@ -854,8 +877,8 @@ class Share(unittest.TestCase):
         entries = [{"signal": "policy", "period": "2026-11", "status": "accelerating"},
                    {"signal": "labor", "period": "2026-11", "status": "no_change"},
                    {"signal": "economy", "period": "2026-10", "status": "stabilizing"}]
-        text = share_text(entries, signals, {"period": "2026-11", "status": "unclear", "justification": "x"})
-        self.assertEqual(text, "AI Singularity Signals · Nov 2026\n⬜● Overall: unclear\n🟥▲ Policy\n⬜= Labor market\n⬜– Economy\nhttps://ai-signals.langd0n.com/")
+        text = share_text(entries, signals, {"period": "2026-11", "status": "unclear", "justification": "x", "seconds": 630})
+        self.assertEqual(text, "AI Singularity Signals · Nov 2026\n🕛 10:30 to midnight\n⬜● Overall: unclear\n🟥▲ Policy\n⬜= Labor market\n⬜– Economy\nhttps://ai-signals.langd0n.com/")
         self.assertIsNone(share_text(entries, signals, None))
 
     def test_check_data_rejects_a_stale_share(self):
