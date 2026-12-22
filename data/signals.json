@@ -5,57 +5,57 @@
   "period": "month",
   "overall": {
     "period": "2026-11",
-    "status": "stabilizing",
-    "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2.",
+    "status": "slowing",
+    "justification": "0 accelerating, 2 slowing, 3 unclear: slowing leads by 2.",
     "seconds": 630,
     "change_seconds": 60
   },
   "overall_by_period": {
     "2026-04": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
+      "justification": "1 accelerating, 0 slowing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
       "seconds": 870,
       "change_seconds": -30
     },
     "2026-05": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
+      "justification": "1 accelerating, 0 slowing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
       "seconds": 840,
       "change_seconds": -30
     },
     "2026-06": {
       "status": "accelerating",
-      "justification": "2 accelerating, 0 stabilizing, 2 unclear, 1 no change: accelerating leads by 2.",
+      "justification": "2 accelerating, 0 slowing, 2 unclear, 1 no change: accelerating leads by 2.",
       "seconds": 780,
       "change_seconds": -60
     },
     "2026-07": {
       "status": "accelerating",
-      "justification": "3 accelerating, 0 stabilizing, 1 unclear, 1 no change: accelerating leads by 3.",
+      "justification": "3 accelerating, 0 slowing, 1 unclear, 1 no change: accelerating leads by 3.",
       "seconds": 690,
       "change_seconds": -90
     },
     "2026-08": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 4 unclear: accelerating leads by 1, short of the 2 needed.",
+      "justification": "1 accelerating, 0 slowing, 4 unclear: accelerating leads by 1, short of the 2 needed.",
       "seconds": 660,
       "change_seconds": -30
     },
     "2026-09": {
       "status": "accelerating",
-      "justification": "2 accelerating, 0 stabilizing, 3 unclear: accelerating leads by 2.",
+      "justification": "2 accelerating, 0 slowing, 3 unclear: accelerating leads by 2.",
       "seconds": 600,
       "change_seconds": -60
     },
     "2026-10": {
       "status": "unclear",
-      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed.",
+      "justification": "2 accelerating, 1 slowing, 2 unclear: accelerating leads by 1, short of the 2 needed.",
       "seconds": 570,
       "change_seconds": -30
     },
     "2026-11": {
-      "status": "stabilizing",
-      "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2.",
+      "status": "slowing",
+      "justification": "0 accelerating, 2 slowing, 3 unclear: slowing leads by 2.",
       "seconds": 630,
       "change_seconds": 60
     }
@@ -65,31 +65,31 @@
       "id": "policy",
       "name": "Policy",
       "accelerating": "Policy that speeds the race or loosens oversight: deregulation, preemption of state AI laws, national-security or US–China race framing, chip and compute buildouts.",
-      "stabilizing": "Binding rules that slow or steer frontier AI development: safety and evaluation requirements, compute or licensing thresholds, enforceable transparency rules, and impactful international agreements."
+      "slowing": "Binding rules that slow or steer frontier AI development: safety and evaluation requirements, compute or licensing thresholds, enforceable transparency rules, and impactful international agreements."
     },
     {
       "id": "labor",
       "name": "Labor market",
       "accelerating": "Evidence that AI is displacing work: layoffs or hiring freezes credibly attributed to AI, or weakness concentrated in AI-exposed jobs such as software, customer support and other entry-level white-collar work. A company's own statement that AI caused its layoffs is weak evidence by itself, because firms may credit AI for cuts made for other reasons. A broad rise in unemployment for other reasons, such as a recession, does not count by itself.",
-      "stabilizing": "Employment in AI-exposed jobs holds steady or improves, and few layoffs are attributed to AI."
+      "slowing": "AI-driven job loss eases: employment in AI-exposed jobs recovers or grows, or fewer layoffs are credibly attributed to AI than before. Steady employment is no change, not slowing."
     },
     {
       "id": "technology",
       "name": "Technology",
       "accelerating": "Frontier capability advances at or above the recent trend, especially agents completing longer tasks on their own and AI speeding up coding and AI research. Training compute keeps growing fast. More model releases alone do not count.",
-      "stabilizing": "Capability gains fall below the recent trend: benchmarks plateau, frontier progress stalls, or limits on compute, energy, chips or data start to bite."
+      "slowing": "Capability gains fall below the recent trend: benchmarks plateau, frontier progress stalls, or limits on compute, energy, chips or data start to bite."
     },
     {
       "id": "opinion",
       "name": "Public opinion",
       "accelerating": "Public concern about AI grows: polls show more worry or disapproval, AI gains weight as a political issue, or protests and organized opposition grow. Rising news coverage or a more negative tone supports this but is weaker evidence, because coverage also spikes around product launches.",
-      "stabilizing": "Public concern holds steady or falls: polls show no rise in worry, and AI stays a minor political issue."
+      "slowing": "Public concern about AI falls: polls show less worry or disapproval than before, or AI loses weight as a political issue. Steady concern is no change, not slowing."
     },
     {
       "id": "economy",
       "name": "Economy",
       "accelerating": "Money and output shift toward AI: AI investment surges (data centers, chips, AI company revenue and capital spending), or productivity pulls ahead of wages and labor's share of income falls in ways tied to AI. A move that matches the ordinary business cycle does not count by itself.",
-      "stabilizing": "AI investment levels off or pulls back, while wages keep pace with productivity and labor's share holds."
+      "slowing": "AI investment levels off or pulls back, while wages keep pace with productivity and labor's share holds."
     }
   ],
   "entries": [
@@ -1123,7 +1123,7 @@
     {
       "signal": "labor",
       "period": "2026-10",
-      "status": "stabilizing",
+      "status": "slowing",
       "justification": "Unemployment fell from 4.4-4.5% in late 2025 to 4.1% in October 2026, and payrolls kept rising to 159,215k. No credible AI-attributed layoffs appeared; the Hacker News hits are unrelated to job losses. This is modest evidence, and the sector-level data is missing.",
       "confidence": 3,
       "sources": [
@@ -1280,7 +1280,7 @@
     {
       "signal": "labor",
       "period": "2026-11",
-      "status": "stabilizing",
+      "status": "slowing",
       "justification": "Unemployment fell to 4.0% from 4.5% a year earlier, and payrolls are up about 760k over the year. No credible AI-attributed layoffs appear; the Hacker News items are weak and unrelated. The data is not AI-exposed-sector specific.",
       "confidence": 3,
       "sources": [
@@ -1387,7 +1387,7 @@
     {
       "signal": "economy",
       "period": "2026-11",
-      "status": "stabilizing",
+      "status": "slowing",
       "justification": "FRED data was unavailable, so only headlines remain. They point to a pullback: AI stocks slid, about $2.5T came off the Nasdaq, and midterm results raised data center risks. This is thin, attention-based evidence.",
       "confidence": 2,
       "sources": [
@@ -1414,5 +1414,5 @@
       "classified_at": "2026-12-20T20:52:37Z"
     }
   ],
-  "share": "AI Singularity Signals · Nov 2026\n🕛 10:30 to midnight\n🟩▼ Overall: stabilizing\n⬜● Policy\n🟩▼ Labor market\n⬜● Technology\n⬜● Public opinion\n🟩▼ Economy\nhttps://ai-signals.langd0n.com/"
+  "share": "AI Singularity Signals · Nov 2026\n🕛 10:30 to midnight\n🟩▼ Overall: slowing\n⬜● Policy\n🟩▼ Labor market\n⬜● Technology\n⬜● Public opinion\n🟩▼ Economy\nhttps://ai-signals.langd0n.com/"
 }

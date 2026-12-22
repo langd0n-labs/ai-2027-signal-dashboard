@@ -2,7 +2,7 @@
 
 classify() also serves the weekly developments (weekly.py), which pass their own system prompt, schema and check."""
 
-STATUSES = ("accelerating", "stabilizing", "unclear", "no_change")
+STATUSES = ("accelerating", "slowing", "unclear", "no_change")
 MAX_JUSTIFICATION = 400  # characters; the prompt asks for at most 300
 
 SCHEMA = {
@@ -20,7 +20,7 @@ SYSTEM = """You are a signal analyst for a public dashboard that tracks whether 
 
 You classify one signal for one calendar month:
 - "accelerating": specific evidence shows movement toward the scenario, as defined for this signal.
-- "stabilizing": specific evidence shows movement away from it, as defined for this signal. Stabilizing needs evidence just as accelerating does; it is not the default for a quiet month.
+- "slowing": specific evidence shows movement away from it, as defined for this signal. Slowing needs evidence just as accelerating does; it is not the default for a quiet month.
 - "unclear": the evidence is mixed or thin.
 - "no_change": the sources worked and found nothing notable this month, in either direction.
 
@@ -39,7 +39,7 @@ def build_prompt(signal, period, evidence):
         f"Signal: {signal['name']}",
         f"Month: {period}",
         f"Accelerating means: {signal['accelerating']}",
-        f"Stabilizing means: {signal['stabilizing']}",
+        f"Slowing means: {signal['slowing']}",
         "",
         "Evidence:",
     ]

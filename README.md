@@ -14,7 +14,7 @@ The site is in `site/` and the pipeline in `pipeline/`. See [`docs/running.md`](
 
 ## 🌍 Concept Summary
 
-In response to the fictional scenario _AI 2027_, ChatGPT was prompted to generate a set of "signals to watch" across the domains of policy, labor, technology, public opinion, and macroeconomics. These signals form the basis of a public dashboard that visually communicates AI’s trajectory over time — accelerating, stabilizing, or unclear.
+In response to the fictional scenario _AI 2027_, ChatGPT was prompted to generate a set of "signals to watch" across the domains of policy, labor, technology, public opinion, and macroeconomics. These signals form the basis of a public dashboard that visually communicates AI’s trajectory over time — accelerating, slowing, or unclear.
 
 Each signal's status is assessed automatically using GenAI models based on relevant real-world events.
 
@@ -30,7 +30,7 @@ Each signal's status is assessed automatically using GenAI models based on relev
 
 Each signal is assigned a classification:
 - 📈 Accelerating
-- 📉 Stabilizing
+- 📉 Slowing
 - ❓ Unclear
 
 ---
@@ -58,7 +58,7 @@ A GitHub Action (or cron job) runs on a schedule (weekly or monthly) to:
 1. Collect news and data for each domain:
    * e.g., Layoffs.fyi, BLS, WEF, arXiv, Reddit, OpenAI blog
 2. Pass the summaries to a GenAI model (ChatGPT or Claude)
-3. Classify each signal’s trajectory (accelerating, stabilizing, unclear)
+3. Classify each signal’s trajectory (accelerating, slowing, unclear)
 4. Save the result to `data/signals.json` for frontend consumption
 
 ---
@@ -82,7 +82,7 @@ You are given real-world news summaries across 5 domains:
 - Economics
 
 For each domain:
-1. Classify the trend: 📈 Accelerating, 📉 Stabilizing, or ❓ Unclear
+1. Classify the trend: 📈 Accelerating, 📉 Slowing, or ❓ Unclear
 2. Justify in 1–2 sentences
 3. Assign a confidence score (1–5)
 

@@ -49,7 +49,7 @@ body:
   - type: textarea
     id: reading
     attributes:
-      label: How would it show accelerating or stabilizing?
+      label: How would it show accelerating or slowing?
       description: Which direction in this series counts as moving toward the AI 2027 scenario, and which counts as moving away?
     validations:
       required: true

@@ -4,11 +4,11 @@
 // Minutes to midnight shown on the clock for each status. The only place this mapping lives.
 // no_change has no entry: a quiet month is not a direction. Its clock is faded and carries the hands of
 // the signal's last directional reading, or shows no hands if there is none.
-const MINUTES_TO_MIDNIGHT = { accelerating: 2, unclear: 7, stabilizing: 15 };
+const MINUTES_TO_MIDNIGHT = { accelerating: 2, unclear: 7, slowing: 15 };
 
 const STATUS = {
   accelerating: { label: "Accelerating", glyph: "▲" },
-  stabilizing: { label: "Stabilizing", glyph: "▼" },
+  slowing: { label: "Slowing", glyph: "▼" },
   unclear: { label: "Unclear", glyph: "?" },
   no_change: { label: "No change", glyph: "=" },
 };
@@ -176,11 +176,11 @@ function renderOverall(overall, share) {
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
-// History as a line: up for accelerating, middle for unclear, down for stabilizing, one point a month.
+// History as a line: up for accelerating, middle for unclear, down for slowing, one point a month.
 // "No change" sits at the level it carries forward. Filled points are monthly runs; hollow points were
 // added later from older data; a month without a reading breaks the line.
-const LEVEL = { accelerating: 0, unclear: 1, stabilizing: 2 };
-const LEVEL_LABEL = ["▲ Accelerating", "? Unclear", "▼ Stabilizing"];
+const LEVEL = { accelerating: 0, unclear: 1, slowing: 2 };
+const LEVEL_LABEL = ["▲ Accelerating", "? Unclear", "▼ Slowing"];
 
 function trend(name, byPeriod, periods) {
   const W = 300, H = 92, X0 = 92, X1 = 290, Y = [12, 38, 64];
@@ -383,7 +383,7 @@ function renderDefinitions(data) {
     dl.append(el("dt", { text: String(s.name ?? s.id) }));
     dl.append(el("dd", {},
       el("p", {}, el("span", { class: "tag a", text: "▲ Accelerating: " }), String(s.accelerating ?? "")),
-      el("p", {}, el("span", { class: "tag s", text: "▼ Stabilizing: " }), String(s.stabilizing ?? ""))));
+      el("p", {}, el("span", { class: "tag s", text: "▼ Slowing: " }), String(s.slowing ?? ""))));
   }
 }
 
