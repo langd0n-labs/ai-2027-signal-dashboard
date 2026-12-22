@@ -143,3 +143,26 @@ jobs:
       - name: Fail if the update is incomplete
         if: env.PARTIAL == '1'
         run: exit 1
+
+  # Opens an issue (or comments on the open one) when the update job fails, so a failure is not only a red run.
+  # The update jobs also fail on an incomplete run (exit 3) and when the data PR does not merge.
+  alert:
+    needs: update
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Automated run failed: $WORKFLOW"
+          body="$(printf '%s failed (trigger: %s).\n\nRun, with the summary of failed signals and sources: %s\n\nClose this issue once the run is fixed or rerun.' "$WORKFLOW" "$EVENT" "$RUN_URL")"
+          n="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+
