@@ -71,10 +71,11 @@ def problems(doc):
         out.append("overall is not the newest month's overall")
     try:
         share = share_text(entries, doc.get("signals", []), newest(expected))
-    except (KeyError, TypeError, ValueError):
-        share = None  # malformed entries or signals; the checks above report them
-    if doc.get("share") != share:
-        out.append("share does not match the newest month (run: python pipeline/run.py --overall-only)")
+    except (KeyError, TypeError, ValueError) as e:
+        out.append(f"share cannot be built: {type(e).__name__}: {e}")
+    else:
+        if doc.get("share") != share:
+            out.append("share does not match the newest month (run: python pipeline/run.py --overall-only)")
     return out
 
 

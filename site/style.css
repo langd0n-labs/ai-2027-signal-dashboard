@@ -106,6 +106,7 @@ a:hover { color: var(--accent); }
 .overall .wink { font: italic 0.88rem/1.4 var(--serif); color: var(--dim); margin: 8px 0 6px; }
 .overall a { color: var(--paper); }
 .overall .share-button { background: transparent; color: var(--paper); border-color: #5a5448; }
+.overall .share-button:hover, .overall .share-button:focus-visible { color: #fff; border-color: var(--paper); }
 .overall .share-status { color: var(--dim); }
 @media (max-width: 520px) {
   .overall { grid-template-columns: 1fr; padding-right: 24px; }
@@ -126,6 +127,7 @@ a:hover { color: var(--accent); }
 .meta-line.model-id { font-family: var(--mono); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .justification { margin: 0; text-wrap: pretty; }
 .sources li, .weekly-item li, .brief p { text-wrap: pretty; }
+.brief p, .brief li, .prose p { max-width: 70ch; }
 
 .history { display: flex; flex-direction: column; gap: 4px; }
 .history-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }

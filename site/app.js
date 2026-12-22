@@ -59,6 +59,12 @@ function formatDate(iso) {
   return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
+// "2026-12" -> "2027-01".
+function nextMonth(p) {
+  const [y, m] = p.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
 function knownStatus(s) {
   return Object.hasOwn(STATUS, s) ? s : null;
 }
@@ -147,12 +153,16 @@ function renderOverall(overall, share) {
   const body = el("div", { class: "overall-text" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
   delete box.dataset.status;
   let label = "Overall: no reading.";
-  if (status && seconds !== null) {
+  if (status) {
     box.dataset.status = status;
-    label = `Overall: ${clockText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
-    body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: clockText(seconds) }), " to midnight"));
-    const change = Number(overall.change_seconds) || 0;
-    body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
+    label = `Overall: ${STATUS[status].label}.`;
+    // Data without the clock fields (an older signals.json) still shows the month's direction.
+    if (seconds !== null) {
+      label = `Overall: ${clockText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
+      body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: clockText(seconds) }), " to midnight"));
+      const change = Number(overall.change_seconds) || 0;
+      body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
+    }
     body.append(statusLine(status));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
     body.append(el("p", { class: "wink" }, "Midnight is the AI 2027 scenario. The clock is a reading, not a forecast. ",
@@ -209,19 +219,22 @@ function trend(name, byPeriod, periods) {
     dot.append(title);
     chart.append(dot);
   });
-  for (const [i, anchor] of [[0, "start"], [periods.length - 1, "end"]]) {
+  const ends = periods.length === 1 ? [[0, "end"]] : [[0, "start"], [periods.length - 1, "end"]];
+  for (const [i, anchor] of ends) {
     const t = svg("text", { class: "trend-axis", x: i === 0 ? X0 - 4 : X1 + 4, y: H - 2, "text-anchor": anchor });
     t.textContent = formatPeriod(periods[i], "short");
     chart.append(t);
   }
   const summary = Object.entries(counts).map(([k, n]) => `${k.toLowerCase()} ${n}`).join(", ");
-  chart.setAttribute("aria-label", `${name} history, ${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}: ${summary || "no readings"}.`);
+  const span = periods.length === 1 ? formatPeriod(periods[0]) : `${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}`;
+  chart.setAttribute("aria-label", `${name} history, ${span}: ${summary || "no readings"}.`);
   // The month-by-month list, for screen readers.
   const list = el("ol", { class: "visually-hidden" });
   for (const p of periods) {
     const e = byPeriod.get(p);
     const st = e ? knownStatus(e.status) : null;
-    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}` }));
+    const later = st && e.run !== "scheduled" ? " (added later from older data)" : "";
+    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}${later}` }));
   }
   return el("div", { class: "history" }, el("span", { class: "history-label", text: "History" }), chart, list);
 }
@@ -289,7 +302,12 @@ function renderDashboard(data) {
   renderOverall(data.overall ?? null, data.share);
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
-  const periods = [...new Set(entries.map((e) => e.period))].sort().slice(-12);
+  // Every calendar month from the first reading to the newest, so a month with no readings at all
+  // shows as a gap rather than being skipped.
+  const seen = [...new Set(entries.map((e) => e.period))].sort();
+  const periods = [];
+  for (let p = seen[0]; p && p <= seen[seen.length - 1]; p = nextMonth(p)) periods.push(p);
+  periods.splice(0, Math.max(0, periods.length - 12));
   // The model that made most of the newest month's readings; named once, in the page meta line.
   const tally = new Map();
   for (const e of entries) if (e.period === periods[periods.length - 1] && e.model) tally.set(e.model, (tally.get(e.model) ?? 0) + 1);

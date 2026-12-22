@@ -305,6 +305,12 @@ class Overall(unittest.TestCase):
         self.assertEqual(history[max(history)]["seconds"], 0)
         self.assertEqual(history[max(history)]["change_seconds"], 0)
 
+    def test_check_data_reports_a_share_that_cannot_be_built(self):
+        doc = good_doc()
+        del doc["signals"][0]["name"]
+        doc["share"] = None
+        self.assertIn("share cannot be built", " ".join(problems(doc)))
+
     def test_check_data_catches_stale_overall(self):
         doc = good_doc()
         doc["overall_by_period"] = {"2026-04": None}
@@ -323,6 +329,7 @@ class Overall(unittest.TestCase):
         finally:
             run.DATA = saved
         self.assertEqual(json.loads(tmp.read_text())["overall"]["status"], "accelerating")
+        self.assertEqual([x["id"] for x in json.loads(tmp.read_text())["signals"]], list(IDS))  # definitions come from config
 
 
 IDS = ("policy", "labor", "technology", "opinion", "economy")
