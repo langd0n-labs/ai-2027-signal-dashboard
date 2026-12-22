@@ -276,7 +276,7 @@ async function briefMain() {
       if (r.ok) brief = await r.json();
     } catch { /* no brief: the empty state shows */ }
 
-    document.title = `${signal ? signal.name : "All signals"} · ${monthName(month)} · AI 2027 Signal Dashboard`;
+    document.title = `${signal ? signal.name : "All signals"} · ${monthName(month)} · AI Singularity Signals`;
     root.replaceChildren(signal ? signalBrief(data, entries, brief, signal, month, periods) : monthlyBrief(data, entries, brief, month, periods),
       monthNav(periods, month, signal?.id));
   } catch (err) {
