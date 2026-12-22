@@ -9,7 +9,7 @@ from overall import clock_text
 
 SITE = "https://ai-signals.langd0n.com/"
 # A colored square for the glance, plus a symbol that still reads without color.
-SYMBOL = {"accelerating": "🟥▲", "stabilizing": "🟩▼", "unclear": "⬜●", "no_change": "⬜="}
+SYMBOL = {"accelerating": "🟥▲", "slowing": "🟩▼", "unclear": "⬜●", "no_change": "⬜="}
 NO_READING = "⬜–"
 
 

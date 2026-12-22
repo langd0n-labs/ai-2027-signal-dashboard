@@ -8,11 +8,11 @@ The pipeline writes this file and the site reads it. Change the format only in a
   "updated": "2026-10-05T12:00:00Z",
   "sample": false,
   "period": "month",
-  "overall": { "period": "2026-09", "status": "unclear", "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed.", "seconds": 600, "change_seconds": -30 },
+  "overall": { "period": "2026-09", "status": "unclear", "justification": "2 accelerating, 1 slowing, 2 unclear: accelerating leads by 1, short of the 2 needed.", "seconds": 600, "change_seconds": -30 },
   "overall_by_period": { "2026-09": { "status": "unclear", "justification": "...", "seconds": 600, "change_seconds": -30 } },
   "share": "AI Singularity Signals · Sep 2026\n🕛 10:00 to midnight\n⬜● Overall: unclear\n...\nhttps://ai-signals.langd0n.com/",
   "signals": [
-    { "id": "policy", "name": "Policy", "accelerating": "...", "stabilizing": "..." }
+    { "id": "policy", "name": "Policy", "accelerating": "...", "slowing": "..." }
   ],
   "entries": [
     {
@@ -38,11 +38,11 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `sample` | `true` while the file holds hand-written sample data. The site shows a banner. The first real run removes all sample entries. |
 | `period` | Length of one period. Only `"month"` is used. |
 | `overall` | The newest month's entry of `overall_by_period`, with its `period`. `null` if that month has no overall. |
-| `overall_by_period` | One entry per month in `entries`: `{status, justification, seconds, change_seconds}`, or `null` when not all signals have a reading that month. Computed by `pipeline/overall.py`: accelerating if accelerating minus stabilizing is at least 2, stabilizing if the reverse, otherwise unclear. `unclear` and `no_change` signals count for neither side; the justification lists `no_change` signals when there are any. A `no_change` entry is a reading. `seconds` is the cumulative clock, in seconds to midnight after that month: it starts at 900 before the first month, moves 30 closer for each accelerating signal and 30 back for each stabilizing signal. It does not go below 0; a later month can move it back. `change_seconds` is that month's move (negative: closer). A month with `null` does not move the clock. No model call. `pipeline/check_data.py` recomputes it and fails on a mismatch. |
-| `share` | Plain-text summary of the newest month: a title line, the clock (`🕛 10:30 to midnight`), the overall and each signal with a symbol (🟥▲ accelerating, 🟩▼ stabilizing, ⬜● unclear, ⬜= no change, ⬜– no reading), and the site link. Built by `pipeline/share.py` from the readings only (no model text); the site's Share button copies it. `null` when `overall` is `null`, which includes a newest month without readings from all signals. `check_data.py` rebuilds it and fails on a mismatch. |
+| `overall_by_period` | One entry per month in `entries`: `{status, justification, seconds, change_seconds}`, or `null` when not all signals have a reading that month. Computed by `pipeline/overall.py`: accelerating if accelerating minus slowing is at least 2, slowing if the reverse, otherwise unclear. `unclear` and `no_change` signals count for neither side; the justification lists `no_change` signals when there are any. A `no_change` entry is a reading. `seconds` is the cumulative clock, in seconds to midnight after that month: it starts at 900 before the first month, moves 30 closer for each accelerating signal and 30 back for each slowing signal. It does not go below 0; a later month can move it back. `change_seconds` is that month's move (negative: closer). A month with `null` does not move the clock. No model call. `pipeline/check_data.py` recomputes it and fails on a mismatch. |
+| `share` | Plain-text summary of the newest month: a title line, the clock (`🕛 10:30 to midnight`), the overall and each signal with a symbol (🟥▲ accelerating, 🟩▼ slowing, ⬜● unclear, ⬜= no change, ⬜– no reading), and the site link. Built by `pipeline/share.py` from the readings only (no model text); the site's Share button copies it. `null` when `overall` is `null`, which includes a newest month without readings from all signals. `check_data.py` rebuilds it and fails on a mismatch. |
 | `signals` | The signals and their definitions, copied from `pipeline/config.toml` on every run. |
 | `entries[].period` | The month classified, `YYYY-MM`. A signal can have no entry for a month: the site shows "no reading". |
-| `entries[].status` | `accelerating` or `stabilizing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. |
+| `entries[].status` | `accelerating` or `slowing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. |
 | `entries[].confidence` | 1 (a guess) to 5 (strong, consistent evidence). |
 | `entries[].sources` | Links to the evidence the model saw, chosen by the pipeline, not by the model. |
 | `entries[].provider`, `model` | Which LLM classified the entry. `model` is the model that served the request. |

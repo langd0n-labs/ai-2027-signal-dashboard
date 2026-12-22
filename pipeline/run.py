@@ -62,7 +62,7 @@ def last_complete_month(today):
 
 def public_signals(signals):
     """The signal definitions published in signals.json, from config.toml."""
-    return [{k: s[k] for k in ("id", "name", "accelerating", "stabilizing")} for s in signals]
+    return [{k: s[k] for k in ("id", "name", "accelerating", "slowing")} for s in signals]
 
 
 def merge(doc, new_entries, signals, now):

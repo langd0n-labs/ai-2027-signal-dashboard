@@ -23,9 +23,9 @@ body:
     validations:
       required: true
   - type: textarea
-    id: stabilizing
+    id: slowing
     attributes:
-      label: What would "stabilizing" look like?
+      label: What would "slowing" look like?
     validations:
       required: true
   - type: textarea

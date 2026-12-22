@@ -7,7 +7,7 @@ from classify_signals import build_prompt, validate
 from fetch_sources import _period_avg, allowed, bounds, collect, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, prev_period, safe, wikipedia
 from run import last_complete_month, merge, month, months
 
-SIGNALS = [{"id": i, "name": i, "accelerating": "a", "stabilizing": "s"} for i in ("policy", "labor")]
+SIGNALS = [{"id": i, "name": i, "accelerating": "a", "slowing": "s"} for i in ("policy", "labor")]
 
 
 def entry(signal, period, status="unclear"):
@@ -49,7 +49,7 @@ class Merge(unittest.TestCase):
 
 class Validate(unittest.TestCase):
     def test_accepts_good(self):
-        self.assertEqual(validate({"status": "stabilizing", "justification": " ok ", "confidence": 3})["justification"], "ok")
+        self.assertEqual(validate({"status": "slowing", "justification": " ok ", "confidence": 3})["justification"], "ok")
 
     def test_rejects_bad(self):
         for bad in ({"status": "up", "justification": "x", "confidence": 3},
@@ -230,21 +230,21 @@ class Overall(unittest.TestCase):
     def test_margin_of_two(self):
         from overall import overall_for
         for statuses, want in (
-            (["accelerating"] * 3 + ["stabilizing", "unclear"], "accelerating"),
-            (["stabilizing"] * 2 + ["unclear"] * 3, "stabilizing"),
-            (["accelerating"] * 2 + ["stabilizing", "unclear", "unclear"], "unclear"),  # lead of 1
-            (["accelerating", "stabilizing"] + ["unclear"] * 3, "unclear"),
+            (["accelerating"] * 3 + ["slowing", "unclear"], "accelerating"),
+            (["slowing"] * 2 + ["unclear"] * 3, "slowing"),
+            (["accelerating"] * 2 + ["slowing", "unclear", "unclear"], "unclear"),  # lead of 1
+            (["accelerating", "slowing"] + ["unclear"] * 3, "unclear"),
             (["accelerating"] * 5, "accelerating"),
         ):
             self.assertEqual(overall_for(statuses)["status"], want, statuses)
-        self.assertEqual(overall_for(["accelerating"] * 3 + ["stabilizing", "unclear"])["justification"],
-                         "3 accelerating, 1 stabilizing, 1 unclear: accelerating leads by 2.")
+        self.assertEqual(overall_for(["accelerating"] * 3 + ["slowing", "unclear"])["justification"],
+                         "3 accelerating, 1 slowing, 1 unclear: accelerating leads by 2.")
 
     def test_no_change_counts_for_neither_side_and_is_a_reading(self):
         from overall import overall_by_period, overall_for
-        o = overall_for(["accelerating", "accelerating", "stabilizing", "unclear", "no_change"])
+        o = overall_for(["accelerating", "accelerating", "slowing", "unclear", "no_change"])
         self.assertEqual(o["status"], "unclear")
-        self.assertEqual(o["justification"], "2 accelerating, 1 stabilizing, 1 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.")
+        self.assertEqual(o["justification"], "2 accelerating, 1 slowing, 1 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.")
         self.assertEqual(overall_for(["accelerating"] * 3 + ["no_change"] * 2)["status"], "accelerating")
         entries = [entry(i, "2026-04", "no_change") for i in ("policy", "labor")]
         self.assertIsNotNone(overall_by_period(entries, ["policy", "labor"])["2026-04"])
@@ -265,7 +265,7 @@ class Overall(unittest.TestCase):
     def test_frozen_readings(self):
         from overall import overall_by_period
         ids = ("policy", "labor", "technology", "opinion", "economy")
-        word = {"a": "accelerating", "s": "stabilizing", "u": "unclear"}
+        word = {"a": "accelerating", "s": "slowing", "u": "unclear"}
         entries = [entry(i, p, word[c]) for p, code in self.FROZEN.items() for i, c in zip(ids, code)]
         history = overall_by_period(entries, ids)
         self.assertEqual({p: o["status"] for p, o in history.items()}, {
@@ -285,7 +285,7 @@ class Overall(unittest.TestCase):
     def test_clock_is_cumulative(self):
         from overall import START_SECONDS, STEP_SECONDS, clock_text, overall_by_period
         ids = ("policy", "labor", "technology", "opinion", "economy")
-        word = {"a": "accelerating", "s": "stabilizing", "u": "unclear", "n": "no_change"}
+        word = {"a": "accelerating", "s": "slowing", "u": "unclear", "n": "no_change"}
         months = {"2026-04": "aaauu", "2026-05": "uuunn", "2026-06": "sssau"}
         entries = [entry(i, p, word[c]) for p, code in months.items() for i, c in zip(ids, code)]
         entries.append(entry("policy", "2026-07", "accelerating"))  # incomplete month: no reading, no move
@@ -595,14 +595,14 @@ class OpenAICompatible(unittest.TestCase):
     def test_sends_schema_key_and_base_url(self):
         import json
         from classify_signals import SCHEMA
-        good = {"content": json.dumps({"status": "stabilizing", "justification": "Fewer filings.", "confidence": 3})}
+        good = {"content": json.dumps({"status": "slowing", "justification": "Fewer filings.", "confidence": 3})}
         (result, model), sent = self.call(good)
         self.assertEqual(sent["url"], "https://api.groq.com/openai/v1/chat/completions")
         self.assertEqual(sent["auth"], "Bearer k")
         self.assertEqual(sent["body"]["response_format"]["json_schema"]["schema"], SCHEMA)
         self.assertEqual(sent["body"]["max_completion_tokens"], 4000)
         self.assertNotIn("reasoning_effort", sent["body"])
-        self.assertEqual((result["status"], model), ("stabilizing", "gpt-x"))
+        self.assertEqual((result["status"], model), ("slowing", "gpt-x"))
         _, sent = self.call(good, effort="low")
         self.assertEqual(sent["body"]["reasoning_effort"], "low")
 
@@ -883,7 +883,7 @@ class Share(unittest.TestCase):
         signals = [{"id": "policy", "name": "Policy"}, {"id": "labor", "name": "Labor market"}, {"id": "economy", "name": "Economy"}]
         entries = [{"signal": "policy", "period": "2026-11", "status": "accelerating"},
                    {"signal": "labor", "period": "2026-11", "status": "no_change"},
-                   {"signal": "economy", "period": "2026-10", "status": "stabilizing"}]
+                   {"signal": "economy", "period": "2026-10", "status": "slowing"}]
         text = share_text(entries, signals, {"period": "2026-11", "status": "unclear", "justification": "x", "seconds": 630})
         self.assertEqual(text, "AI Singularity Signals · Nov 2026\n🕛 10:30 to midnight\n⬜● Overall: unclear\n🟥▲ Policy\n⬜= Labor market\n⬜– Economy\nhttps://ai-signals.langd0n.com/")
         self.assertIsNone(share_text(entries, signals, None))
