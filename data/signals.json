@@ -6,40 +6,58 @@
   "overall": {
     "period": "2026-11",
     "status": "stabilizing",
-    "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2."
+    "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2.",
+    "seconds": 630,
+    "change_seconds": 60
   },
   "overall_by_period": {
     "2026-04": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed."
+      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
+      "seconds": 870,
+      "change_seconds": -30
     },
     "2026-05": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed."
+      "justification": "1 accelerating, 0 stabilizing, 3 unclear, 1 no change: accelerating leads by 1, short of the 2 needed.",
+      "seconds": 840,
+      "change_seconds": -30
     },
     "2026-06": {
       "status": "accelerating",
-      "justification": "2 accelerating, 0 stabilizing, 2 unclear, 1 no change: accelerating leads by 2."
+      "justification": "2 accelerating, 0 stabilizing, 2 unclear, 1 no change: accelerating leads by 2.",
+      "seconds": 780,
+      "change_seconds": -60
     },
     "2026-07": {
       "status": "accelerating",
-      "justification": "3 accelerating, 0 stabilizing, 1 unclear, 1 no change: accelerating leads by 3."
+      "justification": "3 accelerating, 0 stabilizing, 1 unclear, 1 no change: accelerating leads by 3.",
+      "seconds": 690,
+      "change_seconds": -90
     },
     "2026-08": {
       "status": "unclear",
-      "justification": "1 accelerating, 0 stabilizing, 4 unclear: accelerating leads by 1, short of the 2 needed."
+      "justification": "1 accelerating, 0 stabilizing, 4 unclear: accelerating leads by 1, short of the 2 needed.",
+      "seconds": 660,
+      "change_seconds": -30
     },
     "2026-09": {
       "status": "accelerating",
-      "justification": "2 accelerating, 0 stabilizing, 3 unclear: accelerating leads by 2."
+      "justification": "2 accelerating, 0 stabilizing, 3 unclear: accelerating leads by 2.",
+      "seconds": 600,
+      "change_seconds": -60
     },
     "2026-10": {
       "status": "unclear",
-      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed."
+      "justification": "2 accelerating, 1 stabilizing, 2 unclear: accelerating leads by 1, short of the 2 needed.",
+      "seconds": 570,
+      "change_seconds": -30
     },
     "2026-11": {
       "status": "stabilizing",
-      "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2."
+      "justification": "0 accelerating, 2 stabilizing, 3 unclear: stabilizing leads by 2.",
+      "seconds": 630,
+      "change_seconds": 60
     }
   },
   "signals": [
@@ -1396,5 +1414,5 @@
       "classified_at": "2026-12-20T20:52:37Z"
     }
   ],
-  "share": "AI Singularity Signals · Nov 2026\n🟩▼ Overall: stabilizing\n⬜● Policy\n🟩▼ Labor market\n⬜● Technology\n⬜● Public opinion\n🟩▼ Economy\nhttps://ai-signals.langd0n.com/"
+  "share": "AI Singularity Signals · Nov 2026\n🕛 10:30 to midnight\n🟩▼ Overall: stabilizing\n⬜● Policy\n🟩▼ Labor market\n⬜● Technology\n⬜● Public opinion\n🟩▼ Economy\nhttps://ai-signals.langd0n.com/"
 }

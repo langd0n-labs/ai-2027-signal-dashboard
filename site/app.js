@@ -59,22 +59,28 @@ function formatDate(iso) {
   return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
+// "2026-12" -> "2027-01".
+function nextMonth(p) {
+  const [y, m] = p.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
 function knownStatus(s) {
   return Object.hasOwn(STATUS, s) ? s : null;
 }
 
 // The overall clock: the top-left of a clock face, from :42 to midnight, in the form of the Doomsday
-// Clock. The minute hand sits MINUTES_TO_MIDNIGHT[status] before 12. A status without minutes (no reading)
-// shows the face without hands.
-function quarterClock(status, label) {
+// Clock. The minute hand sits `seconds` before 12 (the cumulative clock from pipeline/overall.py);
+// null seconds (no reading) shows the face without hands. The face shows 18 minutes; the hand stops at its edge.
+function quarterClock(seconds, status, label) {
   const cx = 100, cy = 112, R = 92;
   const rad = (d) => (d * Math.PI) / 180;
   const at = (len, deg) => [cx + len * Math.sin(rad(deg)), cy - len * Math.cos(rad(deg))];
   const s = svg("svg", { class: "clock", viewBox: "4 -16 104 164", role: "img", "aria-label": label });
   const [fx, fy] = at(R, -108);
   s.append(svg("path", { class: "face", d: `M${cx},${cy} L${fx},${fy} A${R},${R} 0 0 1 ${cx},${cy - R} Z` }));
-  const min = MINUTES_TO_MIDNIGHT[status];
-  if (min) {
+  const min = Number.isFinite(seconds) ? Math.min(seconds, 18 * 60) / 60 : null;
+  if (min !== null) {
     const [wx, wy] = at(R - 6, -min * 6);
     s.append(svg("path", { class: "wedge", d: `M${cx},${cy} L${wx},${wy} A${R - 6},${R - 6} 0 0 1 ${cx},${cy - R + 6} Z` }));
   }
@@ -90,19 +96,13 @@ function quarterClock(status, label) {
   const mid = svg("text", { class: "mid-label", x: cx, y: cy - R - 9, "text-anchor": "middle" });
   mid.textContent = "midnight";
   s.append(mid);
-  if (min) {
+  if (min !== null) {
     const hand = (len, deg, cls) => { const [x2, y2] = at(len, deg); return svg("line", { class: cls, x1: cx, y1: cy, x2, y2 }); };
     s.append(hand(50, -(min / 60) * 30, "hand hour"));
     s.append(hand(R - 14, -min * 6, status === "unclear" ? "hand minute dashed" : "hand minute"));
   }
   s.append(svg("circle", { class: "hub", cx, cy, r: 4.5 }));
   return s;
-}
-
-function dialLabel(name, status) {
-  if (!status) return `${name}: no reading`;
-  if (!MINUTES_TO_MIDNIGHT[status]) return `${name}: ${STATUS[status].label}.`;
-  return `${name}: ${STATUS[status].label}. Clock reads ${MINUTES_TO_MIDNIGHT[status]} minutes to midnight.`;
 }
 
 function statusLine(status, text = null) {
@@ -137,26 +137,42 @@ function shareButton(text, fallback) {
 }
 
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
+// "10:30" from 630 seconds; "30 seconds", "1 minute 30 seconds" for a move.
+const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+function moveText(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return [m && `${m} minute${m > 1 ? "s" : ""}`, s && `${s} seconds`].filter(Boolean).join(" ");
+}
+
 function renderOverall(overall, share) {
   const box = document.getElementById("overall");
   box.replaceChildren();
   const status = overall ? knownStatus(overall.status) : null;
-  const min = MINUTES_TO_MIDNIGHT[status];
+  const seconds = Number.isInteger(overall?.seconds) && overall.seconds >= 0 ? overall.seconds : null;
   const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
   const body = el("div", { class: "overall-text" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
   delete box.dataset.status;
+  let label = "Overall: no reading.";
   if (status) {
     box.dataset.status = status;
-    if (min) body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: String(min) }), " minutes to midnight"));
+    label = `Overall: ${STATUS[status].label}.`;
+    // Data without the clock fields (an older signals.json) still shows the month's direction.
+    if (seconds !== null) {
+      label = `Overall: ${clockText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
+      body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: clockText(seconds) }), " to midnight"));
+      const change = Number(overall.change_seconds) || 0;
+      body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
+    }
     body.append(statusLine(status));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
-    body.append(el("p", { class: "wink", text: "Midnight is the AI 2027 scenario. The clock is a reading, not a forecast." }));
+    body.append(el("p", { class: "wink" }, "Midnight is the AI 2027 scenario. The clock is a reading, not a forecast. ",
+      el("a", { href: "method.html#overall", text: "How the clock moves" })));
     if (month) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
   } else {
     body.append(el("p", { class: "minutes", text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
-  box.append(el("figure", { class: "overall-clock" }, quarterClock(status, dialLabel("Overall", status))), body);
+  box.append(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label)), body);
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
@@ -203,19 +219,22 @@ function trend(name, byPeriod, periods) {
     dot.append(title);
     chart.append(dot);
   });
-  for (const [i, anchor] of [[0, "start"], [periods.length - 1, "end"]]) {
+  const ends = periods.length === 1 ? [[0, "end"]] : [[0, "start"], [periods.length - 1, "end"]];
+  for (const [i, anchor] of ends) {
     const t = svg("text", { class: "trend-axis", x: i === 0 ? X0 - 4 : X1 + 4, y: H - 2, "text-anchor": anchor });
     t.textContent = formatPeriod(periods[i], "short");
     chart.append(t);
   }
   const summary = Object.entries(counts).map(([k, n]) => `${k.toLowerCase()} ${n}`).join(", ");
-  chart.setAttribute("aria-label", `${name} history, ${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}: ${summary || "no readings"}.`);
+  const span = periods.length === 1 ? formatPeriod(periods[0]) : `${formatPeriod(periods[0])} to ${formatPeriod(periods[periods.length - 1])}`;
+  chart.setAttribute("aria-label", `${name} history, ${span}: ${summary || "no readings"}.`);
   // The month-by-month list, for screen readers.
   const list = el("ol", { class: "visually-hidden" });
   for (const p of periods) {
     const e = byPeriod.get(p);
     const st = e ? knownStatus(e.status) : null;
-    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}` }));
+    const later = st && e.run !== "scheduled" ? " (added later from older data)" : "";
+    list.append(el("li", { text: `${formatPeriod(p)}: ${st ? STATUS[st].label : "no reading"}${later}` }));
   }
   return el("div", { class: "history" }, el("span", { class: "history-label", text: "History" }), chart, list);
 }
@@ -283,7 +302,12 @@ function renderDashboard(data) {
   renderOverall(data.overall ?? null, data.share);
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
-  const periods = [...new Set(entries.map((e) => e.period))].sort().slice(-12);
+  // Every calendar month from the first reading to the newest, so a month with no readings at all
+  // shows as a gap rather than being skipped.
+  const seen = [...new Set(entries.map((e) => e.period))].sort();
+  const periods = [];
+  for (let p = seen[0]; p && p <= seen[seen.length - 1]; p = nextMonth(p)) periods.push(p);
+  periods.splice(0, Math.max(0, periods.length - 12));
   // The model that made most of the newest month's readings; named once, in the page meta line.
   const tally = new Map();
   for (const e of entries) if (e.period === periods[periods.length - 1] && e.model) tally.set(e.model, (tally.get(e.model) ?? 0) + 1);
