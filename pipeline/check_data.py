@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from classify_signals import MAX_JUSTIFICATION, STATUSES
 from fetch_sources import ALLOWED_HOSTS
 from overall import newest, overall_by_period
+from share import share_text
 
 PERIOD = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 ENTRY_KEYS = {"signal", "period", "status", "justification", "confidence", "sources", "provider", "model", "run", "classified_at"}
@@ -68,6 +69,13 @@ def problems(doc):
         out.append("overall_by_period does not match the entries (run: python pipeline/run.py --overall-only)")
     if doc.get("overall") != newest(expected):
         out.append("overall is not the newest month's overall")
+    try:
+        share = share_text(entries, doc.get("signals", []), newest(expected))
+    except (KeyError, TypeError, ValueError) as e:
+        out.append(f"share cannot be built: {type(e).__name__}: {e}")
+    else:
+        if doc.get("share") != share:
+            out.append("share does not match the newest month (run: python pipeline/run.py --overall-only)")
     return out
 
 
