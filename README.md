@@ -40,7 +40,7 @@ Each signal is assigned a classification:
 The user-facing site includes:
 
 * An introduction explaining the origin of the signals (via ChatGPT prompt + AI 2027 reading)
-* A visual “doomsday clock”-style dashboard (one per signal + one global indicator)
+* A “doomsday clock”-style overall reading, and a month-by-month history line for each signal
 * Historical snapshots or archives (optional)
 * A `signals.json` or `signals.yaml` file embedded in the repo and updated automatically
 

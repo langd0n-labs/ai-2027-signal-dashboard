@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "window": {
+    "week": "2026-W51",
+    "start": "2026-12-14",
+    "end": "2026-12-20"
+  },
+  "comparison": {
+    "week": "2026-W50",
+    "start": "2026-12-07",
+    "end": "2026-12-13"
+  },
+  "published": "2026-12-22T03:15:43Z",
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "signals": [
+    {
+      "id": "policy",
+      "name": "Policy",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "Google reportedly agreed to a $1B FTC settlement that lets schools opt out of its AI mode, a binding enforcement outcome on AI deployment, though it targets consumer and education use rather than frontier development.",
+          "sources": [
+            {
+              "title": "Google to pay $1B, let schools opt out of AI mode in FTC settlement",
+              "url": "https://news.ycombinator.com/item?id=50921426"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "labor",
+      "name": "Labor market",
+      "state": "none",
+      "developments": [],
+      "failed_sources": []
+    },
+    {
+      "id": "technology",
+      "name": "Technology",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "A startup says its ML engineer agent topped OpenAI's MLE-bench, a test of AI doing machine learning engineering work; this is a self-reported result from a Show HN post.",
+          "sources": [
+            {
+              "title": "Show HN: We built an ML engineer agent that topped OpenAI's MLE-bench",
+              "url": "https://news.ycombinator.com/item?id=50936869"
+            }
+          ]
+        },
+        {
+          "summary": "A benchmark post reports the new DeepSeek Flash model beating Sonnet 5.5 and GPT-6 Astra on a coding test, though the result comes from the benchmark's own authors and is not independently verified.",
+          "sources": [
+            {
+              "title": "New DeepSeek Flash beats Sonnet 5.5 and GPT-6 Astra on our coding benchmark",
+              "url": "https://news.ycombinator.com/item?id=50922254"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "opinion",
+      "name": "Public opinion",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "Average tone of English-language AI news turned more negative, from 0.017 to -0.365, while AI's share of coverage fell slightly from 1.41% to 1.25%. Tone is weak evidence of public concern.",
+          "sources": [
+            {
+              "title": "GDELT DOC 2.0 API",
+              "url": "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"
+            }
+          ]
+        },
+        {
+          "summary": "An 'Ask HN: How do you deal with AI anxiety?' thread drew 691 points, a sign of worry among tech users. It is an anecdotal signal, not a poll.",
+          "sources": [
+            {
+              "title": "Ask HN: How do you deal with AI anxiety?",
+              "url": "https://news.ycombinator.com/item?id=50890747"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "SpaceX won a vote on a controversial $50 billion, 6-gigawatt Colossus 3 data center in Arizona, a sign of very large AI infrastructure spending continuing.",
+          "sources": [
+            {
+              "title": "SpaceX wins vote for controversial $50B, 6GW Colossus 3 AZ datacenter",
+              "url": "https://news.ycombinator.com/item?id=50913504"
+            }
+          ]
+        },
+        {
+          "summary": "A report says companies have pushed workers to adopt AI and are now questioning the return on it, a possible early sign of doubt about AI spending paying off.",
+          "sources": [
+            {
+              "title": "Companies got workers to use AI. Now they're wondering where the return is",
+              "url": "https://news.ycombinator.com/item?id=50884074"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    }
+  ]
+}
