@@ -63,47 +63,40 @@ function knownStatus(s) {
   return Object.hasOwn(STATUS, s) ? s : null;
 }
 
-// Clock face. A status without minutes (no_change, or null for no reading) → no hands, a label instead,
-// unless `carried` (the last directional status) is given: then its hands on a faded clock.
-function dial(status, label, carried = null) {
-  const box = el("div", { class: carried ? "dial faded" : "dial" });
-  const s = svg("svg", { viewBox: "0 0 120 120", role: "img", "aria-label": label });
-  const cx = 60, cy = 60, r = 54;
+// The overall clock: the top-left of a clock face, from :42 to midnight, in the form of the Doomsday
+// Clock. The minute hand sits MINUTES_TO_MIDNIGHT[status] before 12. A status without minutes (no reading)
+// shows the face without hands.
+function quarterClock(status, label) {
+  const cx = 100, cy = 112, R = 92;
   const rad = (d) => (d * Math.PI) / 180;
-  s.append(svg("circle", { class: "face", cx, cy, r }));
-  for (let i = 0; i < 60; i += 5) {
-    const a = rad(i * 6);
-    const major = i % 15 === 0;
-    const r1 = major ? r - 11 : r - 7;
-    s.append(svg("line", {
-      class: major ? "tick major" : "tick",
-      x1: cx + r1 * Math.sin(a), y1: cy - r1 * Math.cos(a),
-      x2: cx + (r - 3) * Math.sin(a), y2: cy - (r - 3) * Math.cos(a),
-    }));
-  }
-  const shown = carried ?? status;
-  const min = MINUTES_TO_MIDNIGHT[shown];
+  const at = (len, deg) => [cx + len * Math.sin(rad(deg)), cy - len * Math.cos(rad(deg))];
+  const s = svg("svg", { class: "clock", viewBox: "4 -16 104 164", role: "img", "aria-label": label });
+  const [fx, fy] = at(R, -108);
+  s.append(svg("path", { class: "face", d: `M${cx},${cy} L${fx},${fy} A${R},${R} 0 0 1 ${cx},${cy - R} Z` }));
+  const min = MINUTES_TO_MIDNIGHT[status];
   if (min) {
-    const minuteDeg = (60 - min) * 6;
-    const hourDeg = (11 + (60 - min) / 60) * 30;
-    // Wedge from the minute hand to midnight.
-    const wr = r - 4;
-    const sx = cx + wr * Math.sin(rad(minuteDeg)), sy = cy - wr * Math.cos(rad(minuteDeg));
-    s.append(svg("path", { class: "wedge", d: `M${cx},${cy} L${sx},${sy} A${wr},${wr} 0 0 1 ${cx},${cy - wr} Z` }));
-    const hand = (deg, len, cls) => svg("line", {
-      class: cls, x1: cx, y1: cy,
-      x2: cx + len * Math.sin(rad(deg)), y2: cy - len * Math.cos(rad(deg)),
-    });
-    s.append(hand(hourDeg, 30, "hand hour"));
-    s.append(hand(minuteDeg, 46, shown === "unclear" ? "hand minute dashed" : "hand minute"));
-    s.append(svg("circle", { class: "hub", cx, cy, r: 3.5 }));
-  } else {
-    const t = svg("text", { class: "empty-label", x: cx, y: cy + 3 });
-    t.textContent = status ? STATUS[status].label.toUpperCase() : "NO READING";
-    s.append(t);
+    const [wx, wy] = at(R - 6, -min * 6);
+    s.append(svg("path", { class: "wedge", d: `M${cx},${cy} L${wx},${wy} A${R - 6},${R - 6} 0 0 1 ${cx},${cy - R + 6} Z` }));
   }
-  box.append(s);
-  return box;
+  for (let m = 0; m <= 18; m++) {
+    const [x1, y1] = at(R, -m * 6);
+    const [x2, y2] = at(m % 5 ? R - 5 : R - 9, -m * 6);
+    s.append(svg("line", { class: m % 5 ? "tick" : "tick major", x1, y1, x2, y2 }));
+  }
+  // The last two minutes before midnight, in red.
+  const [dx, dy] = at(R - 2, -12);
+  s.append(svg("path", { class: "danger", d: `M${dx},${dy} A${R - 2},${R - 2} 0 0 1 ${cx},${cy - R + 2}` }));
+  s.append(svg("line", { class: "midnight", x1: cx, y1: cy - R - 6, x2: cx, y2: cy - R + 10 }));
+  const mid = svg("text", { class: "mid-label", x: cx, y: cy - R - 9, "text-anchor": "middle" });
+  mid.textContent = "midnight";
+  s.append(mid);
+  if (min) {
+    const hand = (len, deg, cls) => { const [x2, y2] = at(len, deg); return svg("line", { class: cls, x1: cx, y1: cy, x2, y2 }); };
+    s.append(hand(50, -(min / 60) * 30, "hand hour"));
+    s.append(hand(R - 14, -min * 6, status === "unclear" ? "hand minute dashed" : "hand minute"));
+  }
+  s.append(svg("circle", { class: "hub", cx, cy, r: 4.5 }));
+  return s;
 }
 
 function dialLabel(name, status) {
@@ -148,20 +141,22 @@ function renderOverall(overall, share) {
   const box = document.getElementById("overall");
   box.replaceChildren();
   const status = overall ? knownStatus(overall.status) : null;
-  const body = el("div", {}, el("h2", { text: "Overall" }));
+  const min = MINUTES_TO_MIDNIGHT[status];
+  const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
+  const body = el("div", { class: "overall-text" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
   delete box.dataset.status;
   if (status) {
     box.dataset.status = status;
+    if (min) body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: String(min) }), " minutes to midnight"));
     body.append(statusLine(status));
-    if (overall.period) body.append(el("p", { class: "meta-line", text: formatPeriod(overall.period) }));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
-    if (PERIOD_RE.test(overall.period ?? "")) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
+    body.append(el("p", { class: "wink", text: "Midnight is the AI 2027 scenario. The clock is a reading, not a forecast." }));
+    if (month) body.append(el("p", { class: "card-link" }, el("a", { href: `brief.html?month=${overall.period}`, text: "Read the monthly brief →" })));
   } else {
-    body.append(el("p", { text: "No reading" }));
+    body.append(el("p", { class: "minutes", text: "No reading" }));
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
-  box.append(el("figure", { class: "overall-dial" }, dial(status, dialLabel("Overall", status)),
-    el("figcaption", { text: "Nearer midnight: nearer the AI 2027 scenario" })), body);
+  box.append(el("figure", { class: "overall-clock" }, quarterClock(status, dialLabel("Overall", status))), body);
   if (status && typeof share === "string" && share) box.append(shareButton(share, body));
 }
 
