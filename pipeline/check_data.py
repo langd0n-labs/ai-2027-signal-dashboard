@@ -15,6 +15,7 @@ from classify_signals import MAX_JUSTIFICATION, STATUSES
 from fetch_sources import ALLOWED_HOSTS
 from overall import newest, overall_by_period
 from share import share_text
+from feed import build_feed
 
 PERIOD = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 ENTRY_KEYS = {"signal", "period", "status", "justification", "confidence", "sources", "provider", "model", "run", "classified_at"}
@@ -181,6 +182,15 @@ def main(argv=None):
             failed = True
             continue
         found = (weekly_problems if path.name == "weekly.json" else problems)(doc)
+        if path.name == "signals.json":
+            feed = path.parent / "feed.xml"
+            try:
+                if feed.read_text() != build_feed(doc):
+                    found.append("feed.xml does not match signals.json (run: python pipeline/feed.py)")
+            except OSError:
+                found.append("feed.xml is missing (run: python pipeline/feed.py)")
+            except (KeyError, TypeError, ValueError):
+                pass  # malformed signals.json; the checks above report it
         if path.name != "weekly.json":
             ids = {s.get("id") for s in doc.get("signals", [])}
             for f in sorted((path.parent / "briefs").glob("*.json")):

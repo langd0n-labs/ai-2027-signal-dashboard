@@ -5,7 +5,7 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "data/signals.json", "data/briefs/**", "data/weekly.json", ".github/workflows/pages.yml"]
+    paths: ["site/**", "data/signals.json", "data/feed.xml", "data/briefs/**", "data/weekly.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,7 @@ jobs:
         run: |
           cp -R site _site
           rm _site/data && mkdir _site/data && cp data/signals.json _site/data/
+          cp data/feed.xml _site/feed.xml
           if [ -d data/briefs ]; then cp -R data/briefs _site/data/; fi
           if [ -f data/weekly.json ]; then cp data/weekly.json _site/data/; fi # absent until the first weekly update
           touch _site/.nojekyll
