@@ -1,10 +1,11 @@
 """The RSS feed of monthly readings, data/feed.xml, built from data/signals.json.
 
-One item per month with an overall reading, newest first: the clock and the AI 2027 pace, the month's
-move, the first paragraph of that month's brief (or, without a brief, the overall reading and its count),
+One item per month with an overall reading, newest first: the month's clock picture if data/clock/ has
+one, the clock and the AI 2027 pace, the month's move, the first paragraph of that month's brief (or, without a brief, the overall reading and its count),
 and each signal's reading, linking to the brief. It carries more than the Share button's text. The brief
 paragraph is the only model-written text. Deterministic: rebuilding from the same signals.json and
-data/briefs/ gives the same bytes, so check_data.py can compare. briefs.py rebuilds it after writing a brief.
+data/briefs/ and data/clock/ gives the same bytes, so check_data.py can compare. briefs.py rebuilds it after
+writing a brief; the monthly workflow rebuilds it after clock_image.js writes the picture.
 
     python pipeline/feed.py      # rewrite data/feed.xml from data/signals.json
 """
@@ -35,11 +36,15 @@ def brief_paragraph(period, briefs_dir):
     return text or None
 
 
-def item_html(period, overall, entries, signals, paragraph=None):
-    """The item body as HTML: paragraphs and a list, every value escaped."""
+def item_html(period, overall, entries, signals, paragraph=None, image=False):
+    """The item body as HTML: paragraphs and a list, every value escaped. `image`: the month has a clock picture."""
     month = date.fromisoformat(period + "-01").strftime("%B %Y")
     status = {e["signal"]: e["status"] for e in entries if e["period"] == period}
     paras = []
+    if image:
+        alt = f"The clock for {month}" + (f": {clock_text(overall['seconds'])} to midnight" if "seconds" in overall else "")
+        attr = lambda v: escape(v, {'"': "&quot;"})
+        paras.append(f'<img src="{attr(image_url(period))}" alt="{attr(alt)}" width="1200" height="630">')
     if "seconds" in overall:
         paras.append(f"{clock_text(overall['seconds'])} to midnight. AI 2027 pace: {clock_text(pace_seconds(period))}.<br>"
                      f"{escape(move_text(overall.get('change_seconds', 0)))}.")
@@ -50,6 +55,11 @@ def item_html(period, overall, entries, signals, paragraph=None):
     return "".join([*(f"<p>{p}</p>" for p in paras), f"<ul>{rows}</ul>",
                     f'<p><a href="{escape(link)}">Read the {month} brief</a></p>'])
 
+def image_url(period):
+    """Where the site publishes data/clock/clock-<period>.png (pipeline/clock_image.js)."""
+    return f"{SITE}data/clock/clock-{period}.png"
+
+
 ROOT = Path(__file__).resolve().parent.parent
 FEED = ROOT / "data" / "feed.xml"
 MAX_ITEMS = 24
@@ -59,8 +69,9 @@ def _rfc822(iso):
     return format_datetime(datetime.fromisoformat(iso.replace("Z", "+00:00")))
 
 
-def build_feed(doc, briefs_dir=None):
+def build_feed(doc, briefs_dir=None, clock_dir=None):
     briefs_dir = briefs_dir or ROOT / "data" / "briefs"
+    clock_dir = clock_dir or ROOT / "data" / "clock"
     entries, signals = doc.get("entries", []), doc.get("signals", [])
     items = []
     for period, overall in sorted((doc.get("overall_by_period") or {}).items(), reverse=True)[:MAX_ITEMS]:
@@ -76,7 +87,8 @@ def build_feed(doc, briefs_dir=None):
             f"      <link>{escape(link)}</link>",
             f'      <guid isPermaLink="false">ai-2027-signals-{period}</guid>',
             *([f"      <pubDate>{_rfc822(max(stamps))}</pubDate>"] if stamps else []),
-            f"      <description>{escape(item_html(period, overall, entries, signals, brief_paragraph(period, briefs_dir)))}</description>",  # HTML, escaped once more for XML
+            f"      <description>{escape(item_html(period, overall, entries, signals, brief_paragraph(period, briefs_dir),
+                                                               (clock_dir / f"clock-{period}.png").is_file()))}</description>",  # HTML, escaped once more for XML
             "    </item>",
         ]))
     return "\n".join([
@@ -96,7 +108,7 @@ def build_feed(doc, briefs_dir=None):
 
 
 def write(doc, path=FEED):
-    path.write_text(build_feed(doc, path.parent / "briefs"))
+    path.write_text(build_feed(doc, path.parent / "briefs", path.parent / "clock"))
 
 
 if __name__ == "__main__":
