@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "window": {
+    "week": "2026-W52",
+    "start": "2026-12-21",
+    "end": "2026-12-27"
+  },
+  "comparison": {
+    "week": "2026-W51",
+    "start": "2026-12-14",
+    "end": "2026-12-20"
+  },
+  "published": "2026-12-28T04:58:31Z",
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "signals": [
+    {
+      "id": "policy",
+      "name": "Policy",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "The UK prime minister chaired the first Cabinet Committee on Artificial Intelligence at Downing Street, a governance step, though the evidence does not show binding rules or a direction for AI policy.",
+          "sources": [
+            {
+              "title": "GOV.UK: PM chairs first Cabinet Committee on Artificial Intelligence at Downing Street: Monday 21 December",
+              "url": "https://www.gov.uk/government/news/pm-chairs-first-cabinet-committee-on-artificial-intelligence-at-downing-street-monday-21-december"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "labor",
+      "name": "Labor market",
+      "state": "none",
+      "developments": [],
+      "failed_sources": []
+    },
+    {
+      "id": "technology",
+      "name": "Technology",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "Two Hacker News posts questioned how far coding benchmarks reflect real performance: Amazon's Ergo beat Opus on DeepSWE but ranked 26th of 27 on a separate coding eval. This is weak evidence of benchmark limits, not a capability trend.",
+          "sources": [
+            {
+              "title": "Amazon Ergo Beat Opus on DeepSWE. On Our Coding Eval, It Finished 26th of 27",
+              "url": "https://news.ycombinator.com/item?id=51063915"
+            },
+            {
+              "title": "Neon vs. Opus: we measured what benchmarks can't tell you",
+              "url": "https://news.ycombinator.com/item?id=51030851"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "opinion",
+      "name": "Public opinion",
+      "state": "developments",
+      "developments": [
+        {
+          "summary": "The UK Prime Minister chaired the first Cabinet Committee on Artificial Intelligence, a sign that AI is gaining weight as a political issue in government.",
+          "sources": [
+            {
+              "title": "GOV.UK: PM chairs first Cabinet Committee on Artificial Intelligence at Downing Street: Monday 21 December",
+              "url": "https://www.gov.uk/government/news/pm-chairs-first-cabinet-committee-on-artificial-intelligence-at-downing-street-monday-21-december"
+            }
+          ]
+        },
+        {
+          "summary": "A Hacker News post accusing Anthropic of 'speedrunning the trust problem' drew 355 points, showing tech-community concern about AI company trustworthiness, though it is not a poll or protest.",
+          "sources": [
+            {
+              "title": "Anthropic is speedrunning the \"trust\" problem",
+              "url": "https://news.ycombinator.com/item?id=51010557"
+            }
+          ]
+        }
+      ],
+      "failed_sources": []
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "state": "none",
+      "developments": [],
+      "failed_sources": []
+    }
+  ]
+}
