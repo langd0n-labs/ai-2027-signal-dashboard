@@ -30,9 +30,9 @@ jobs:
           cp data/feed.xml _site/feed.xml
           if [ -d data/briefs ]; then cp -R data/briefs _site/data/; fi
           if [ -f data/weekly.json ]; then cp data/weekly.json _site/data/; fi # absent until the first weekly update
-          # Stamp the commit into the CSS and JS links, so a deploy never pairs new HTML with a cached old file.
-          sed -i -E "s/(href|src)=\"(style\.css|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::12}\"/" _site/*.html
-          grep -q 'href="style.css?v=' _site/index.html || { echo "::error::The asset links were not stamped"; exit 1; }
+          # Stamp the commit into every local CSS and JS link, so a deploy never pairs new HTML with a cached old file.
+          sed -i -E "s/(href|src)=\"([a-z-]+\.(css|js))\"/\1=\"\2?v=${GITHUB_SHA::12}\"/" _site/*.html
+          grep -q 'style.css?v=' _site/index.html && grep -q 'app.js?v=' _site/index.html && grep -q 'brief.js?v=' _site/brief.html || { echo "::error::The asset links were not stamped"; exit 1; }
           touch _site/.nojekyll
       - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
