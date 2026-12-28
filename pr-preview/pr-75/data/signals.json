@@ -71,7 +71,7 @@
       "id": "labor",
       "name": "Labor market",
       "accelerating": "Evidence that AI is displacing work: layoffs or hiring freezes credibly attributed to AI, or weakness concentrated in AI-exposed jobs such as software, customer support and other entry-level white-collar work. A company's own statement that AI caused its layoffs is weak evidence by itself, because firms may credit AI for cuts made for other reasons. A broad rise in unemployment for other reasons, such as a recession, does not count by itself.",
-      "slowing": "AI-driven job loss eases: employment in AI-exposed jobs recovers or grows, or fewer layoffs are credibly attributed to AI than before. Steady employment is no change, not slowing."
+      "slowing": "AI-driven job loss eases. Employment in AI-exposed jobs recovers or grows, or fewer layoffs are credibly attributed to AI than before. Steady employment alone is not evidence of slowing."
     },
     {
       "id": "technology",
@@ -83,7 +83,7 @@
       "id": "opinion",
       "name": "Public opinion",
       "accelerating": "Public concern about AI grows: polls show more worry or disapproval, AI gains weight as a political issue, or protests and organized opposition grow. Rising news coverage or a more negative tone supports this but is weaker evidence, because coverage also spikes around product launches.",
-      "slowing": "Public concern about AI falls: polls show less worry or disapproval than before, or AI loses weight as a political issue. Steady concern is no change, not slowing."
+      "slowing": "Public concern about AI falls. Polls show less worry or disapproval than before, or AI loses weight as a political issue. Steady concern alone is not evidence of slowing."
     },
     {
       "id": "economy",
