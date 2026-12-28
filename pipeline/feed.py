@@ -10,6 +10,7 @@ data/briefs/ gives the same bytes, so check_data.py can compare. briefs.py rebui
 """
 
 import json
+import re
 from datetime import date, datetime
 from email.utils import format_datetime
 from pathlib import Path
@@ -27,7 +28,11 @@ def brief_paragraph(period, briefs_dir):
         text = json.loads((briefs_dir / f"{period}.json").read_text())["monthly"]["month_paragraph"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return text.strip() if isinstance(text, str) and text.strip() else None
+    if not isinstance(text, str):
+        return None
+    # Model-written: drop characters XML 1.0 does not allow, which escaping does not remove.
+    text = re.sub(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", "", text).strip()
+    return text or None
 
 
 def item_html(period, overall, entries, signals, paragraph=None):

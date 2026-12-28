@@ -185,7 +185,7 @@ def main(argv=None):
             feed = path.parent / "feed.xml"
             try:
                 if feed.read_text() != build_feed(doc, path.parent / "briefs"):
-                    found.append("feed.xml does not match signals.json (run: python pipeline/feed.py)")
+                    found.append("feed.xml does not match signals.json and data/briefs (run: python pipeline/feed.py)")
             except OSError:
                 found.append("feed.xml is missing (run: python pipeline/feed.py)")
             except (KeyError, TypeError, ValueError):

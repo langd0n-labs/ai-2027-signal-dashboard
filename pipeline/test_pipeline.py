@@ -1033,6 +1033,26 @@ class Share(unittest.TestCase):
 
 
 class Feed(unittest.TestCase):
+    def test_brief_paragraph_and_build_feed_use_the_brief(self):
+        import json, tempfile
+        from pathlib import Path
+        from feed import brief_paragraph, build_feed
+        from overall import overall_by_period
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.assertIsNone(brief_paragraph("2026-11", d))  # no file
+            for bad in ("not json", json.dumps({"monthly": {}}), json.dumps({"monthly": {"month_paragraph": 3}}),
+                        json.dumps({"monthly": {"month_paragraph": "  "}})):
+                (d / "2026-11.json").write_text(bad)
+                self.assertIsNone(brief_paragraph("2026-11", d), bad)
+            (d / "2026-11.json").write_text(json.dumps({"monthly": {"month_paragraph": " A\x0b month. "}}))
+            self.assertEqual(brief_paragraph("2026-11", d), "A month.")
+            ids = ("policy",)
+            entries = [{"signal": "policy", "period": "2026-11", "status": "accelerating", "classified_at": "2026-12-10T00:00:00Z"}]
+            doc = {"signals": [{"id": "policy", "name": "Policy"}], "entries": entries, "overall_by_period": overall_by_period(entries, ids)}
+            self.assertIn("A month.", build_feed(doc, d))
+            self.assertNotIn("A month.", build_feed(doc, d / "none"))
+
     def test_item_html_escapes_and_handles_gaps(self):
         from feed import item_html
         signals = [{"id": "policy", "name": "Policy & <rules>"}, {"id": "labor", "name": "Labor market"}]
