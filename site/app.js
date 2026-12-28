@@ -456,6 +456,7 @@ async function main() {
     if (page === "dashboard") renderDashboard(data);
     else renderDefinitions(data);
   } catch (err) {
+    document.getElementById("legend")?.remove();  // it explains history lines that are not shown
     const target = document.getElementById(page === "dashboard" ? "signals" : "definitions");
     target.replaceWith(el("p", { class: "error", role: "alert", text: `The signal data could not be loaded (${err.message}). Try again later.` }));
   }

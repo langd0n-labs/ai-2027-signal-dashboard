@@ -193,7 +193,6 @@ a:hover { color: var(--accent); }
 .sources ul { margin: 0; padding-left: 18px; }
 .sources li { overflow-wrap: anywhere; }
 
-.dial.faded svg { opacity: 0.4; }
 
 /* Spacing after the grid */
 .grid + .meta-line, .weekly + .meta-line { margin-top: 12px; }
