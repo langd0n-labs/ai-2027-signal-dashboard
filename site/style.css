@@ -172,9 +172,19 @@ a:hover { color: var(--accent); }
 .trend-dot[data-status="accelerating"] { --c: var(--accel); }
 .trend-dot[data-status="slowing"] { --c: var(--stable); }
 .trend-dot[data-run="backfill"] { fill: var(--surface); stroke: var(--c); }
-.legend .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
-.legend .dot.filled { background: var(--muted); }
-.legend .gap { width: 22px; height: 2px; background: linear-gradient(90deg, var(--muted) 30%, transparent 30% 70%, var(--muted) 70%); flex: none; }
+/* The legend: a small card after the signal cards, at the bottom right of its grid cell. Open by default. */
+.legend-card { align-self: end; justify-self: end; width: min(100%, 300px); background: var(--surface); border: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); }
+.legend-card summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; cursor: pointer; list-style: none; font: 600 0.78rem/1 var(--sans); text-transform: uppercase; letter-spacing: 0.1em; }
+.legend-card summary::-webkit-details-marker { display: none; }
+.legend-card summary:hover { color: var(--ink); }
+.legend-card .bars { fill: currentColor; transition: transform 0.2s ease-out; }
+.legend-card:not([open]) .bars { transform: scaleX(-1); }
+.legend-card:not([open]) { width: auto; }
+.legend-body { padding: 0 14px 14px; display: grid; gap: 8px; }
+.legend-body p { margin: 0; display: flex; align-items: center; gap: 8px; }
+.legend-card .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.legend-card .dot.filled { background: var(--muted); }
+.legend-card .gap { width: 22px; height: 2px; background: linear-gradient(90deg, var(--muted) 30%, transparent 30% 70%, var(--muted) 70%); flex: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .sources { font-size: 0.85rem; }
@@ -185,10 +195,7 @@ a:hover { color: var(--accent); }
 
 .dial.faded svg { opacity: 0.4; }
 
-/* Legend */
-.legend { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 20px; padding: 16px 20px; border: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); }
-.legend div { display: flex; align-items: center; gap: 8px; }
-.legend .mark { width: 22px; height: 22px; }
+/* Spacing after the grid */
 .grid + .meta-line, .weekly + .meta-line { margin-top: 12px; }
 
 /* Weekly developments: a plain list, no dials, so it never reads as a monthly reading */

@@ -50,13 +50,17 @@
     </section>
 
     <h2 class="section-title">The five signals</h2>
-    <div class="legend" role="group" aria-label="How to read the history lines">
-      <div>Each card's line shows its reading month by month: up for accelerating, middle for unclear, down for slowing.</div>
-      <div><span class="dot filled" aria-hidden="true"></span> Monthly run</div>
-      <div><span class="dot" aria-hidden="true"></span> Added later from older data</div>
-      <div><span class="gap" aria-hidden="true"></span> Gap: no reading that month</div>
-    </div>
     <div id="signals" class="grid"></div>
+    <!-- app.js moves the legend into the grid, after the cards. It starts open; the summary collapses it. -->
+    <details id="legend" class="legend-card" open>
+      <summary><span>Legend</span><svg class="bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><rect x="1" y="10" width="3.5" height="5" rx="1"/><rect x="6.5" y="7" width="3.5" height="8" rx="1"/><rect x="12" y="3" width="3.5" height="12" rx="1"/></svg></summary>
+      <div class="legend-body">
+        <p>Each card's line shows its reading month by month: up for accelerating, middle for unclear, down for slowing.</p>
+        <p><span class="dot filled" aria-hidden="true"></span> Monthly run</p>
+        <p><span class="dot" aria-hidden="true"></span> Added later from older data</p>
+        <p><span class="gap" aria-hidden="true"></span> Gap: no reading that month</p>
+      </div>
+    </details>
 
     <section class="weekly" aria-labelledby="weekly-title">
       <h2 id="weekly-title" class="section-title">Developments this week</h2>
