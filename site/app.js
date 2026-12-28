@@ -172,7 +172,10 @@ function renderOverall(overall, share) {
     // Data without the clock fields (an older signals.json) still shows the month's direction.
     if (seconds !== null) {
       label = `Overall: ${moveText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
-      body.append(el("p", { class: "minutes" }, clockNum(seconds), " to midnight"));
+      // Screen readers get "6 minutes 36 seconds", not "6 m 36 s".
+      const num = clockNum(seconds);
+      num.setAttribute("aria-hidden", "true");
+      body.append(el("p", { class: "minutes" }, num, el("span", { class: "visually-hidden", text: moveText(seconds) }), " to midnight"));
       const change = Number(overall.change_seconds) || 0;
       body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
     }
