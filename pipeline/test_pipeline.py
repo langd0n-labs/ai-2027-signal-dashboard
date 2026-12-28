@@ -412,7 +412,7 @@ class Overall(unittest.TestCase):
         history = overall_by_period(entries, ids)
         self.assertEqual([history[p]["seconds"] for p in months],
                          [START_SECONDS - 3 * STEP_SECONDS, START_SECONDS - 3 * STEP_SECONDS, START_SECONDS - STEP_SECONDS])
-        self.assertEqual([history[p]["change_seconds"] for p in months], [-90, 0, 60])
+        self.assertEqual([history[p]["change_seconds"] for p in months], [-3 * STEP_SECONDS, 0, 2 * STEP_SECONDS])
         self.assertIsNone(history["2026-07"])
         self.assertEqual(clock_text(630), "10:30")
 
