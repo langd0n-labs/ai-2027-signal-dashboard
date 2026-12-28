@@ -416,6 +416,18 @@ class Overall(unittest.TestCase):
         self.assertIsNone(history["2026-07"])
         self.assertEqual([clock_text(x) for x in (396, 900, 14, 0)], ["6m 36s", "15m", "14s", "0s"])
 
+    def test_site_pace_matches_pipeline(self):
+        """The pace chart in site/app.js repeats the clock constants; keep them in step with overall.py."""
+        import re
+        from overall import MARGIN, START_SECONDS, STEP_SECONDS
+        from pathlib import Path
+        js = (Path(__file__).resolve().parents[1] / "site" / "app.js").read_text()
+        const = lambda name: re.search(rf"const {name} = (\S+);", js).group(1).strip('"')
+        self.assertEqual(int(const("CLOCK_START_SECONDS")), START_SECONDS)
+        self.assertEqual(int(const("PACE_SECONDS_PER_MONTH")), MARGIN * STEP_SECONDS)
+        self.assertEqual(const("CLOCK_START_PERIOD"), "2025-04")
+        self.assertEqual(const("PACE_END_PERIOD"), "2027-12")
+
     def test_clock_stops_at_midnight(self):
         from overall import START_SECONDS, STEP_SECONDS, overall_by_period
         ids = ("policy", "labor", "technology", "opinion", "economy")
