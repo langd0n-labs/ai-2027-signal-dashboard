@@ -10,7 +10,7 @@
     "start": "2026-12-14",
     "end": "2026-12-20"
   },
-  "published": "2026-12-28T04:58:31Z",
+  "published": "2026-12-28T23:36:12Z",
   "provider": "anthropic",
   "model": "claude-sonnet-5-5",
   "signals": [
@@ -20,7 +20,7 @@
       "state": "developments",
       "developments": [
         {
-          "summary": "The UK prime minister chaired the first Cabinet Committee on Artificial Intelligence at Downing Street, a governance step, though the evidence does not show binding rules or a direction for AI policy.",
+          "summary": "The UK Prime Minister chaired the first Cabinet Committee on Artificial Intelligence, a governance step, though the evidence shows no binding rule or race-accelerating measure.",
           "sources": [
             {
               "title": "GOV.UK: PM chairs first Cabinet Committee on Artificial Intelligence at Downing Street: Monday 21 December",
@@ -29,14 +29,18 @@
           ]
         }
       ],
-      "failed_sources": []
+      "failed_sources": [
+        "Pew Research"
+      ]
     },
     {
       "id": "labor",
       "name": "Labor market",
       "state": "none",
       "developments": [],
-      "failed_sources": []
+      "failed_sources": [
+        "Pew Research"
+      ]
     },
     {
       "id": "technology",
@@ -44,20 +48,22 @@
       "state": "developments",
       "developments": [
         {
-          "summary": "Two Hacker News posts questioned how far coding benchmarks reflect real performance: Amazon's Ergo beat Opus on DeepSWE but ranked 26th of 27 on a separate coding eval. This is weak evidence of benchmark limits, not a capability trend.",
+          "summary": "Two benchmark-skeptic posts drew attention: one says public benchmarks miss real differences between models, another says a model that beat Opus on DeepSWE ranked 26th of 27 on a separate coding eval.",
           "sources": [
-            {
-              "title": "Amazon Ergo Beat Opus on DeepSWE. On Our Coding Eval, It Finished 26th of 27",
-              "url": "https://news.ycombinator.com/item?id=51063915"
-            },
             {
               "title": "Neon vs. Opus: we measured what benchmarks can't tell you",
               "url": "https://news.ycombinator.com/item?id=51030851"
+            },
+            {
+              "title": "Amazon Ergo Beat Opus on DeepSWE. On Our Coding Eval, It Finished 26th of 27",
+              "url": "https://news.ycombinator.com/item?id=51063915"
             }
           ]
         }
       ],
-      "failed_sources": []
+      "failed_sources": [
+        "Pew Research"
+      ]
     },
     {
       "id": "opinion",
@@ -65,7 +71,7 @@
       "state": "developments",
       "developments": [
         {
-          "summary": "The UK Prime Minister chaired the first Cabinet Committee on Artificial Intelligence, a sign that AI is gaining weight as a political issue in government.",
+          "summary": "The UK Prime Minister chaired the first Cabinet Committee on Artificial Intelligence, a sign of AI gaining weight as a political issue in government, though it is not a measure of public concern.",
           "sources": [
             {
               "title": "GOV.UK: PM chairs first Cabinet Committee on Artificial Intelligence at Downing Street: Monday 21 December",
@@ -74,7 +80,7 @@
           ]
         },
         {
-          "summary": "A Hacker News post accusing Anthropic of 'speedrunning the trust problem' drew 355 points, showing tech-community concern about AI company trustworthiness, though it is not a poll or protest.",
+          "summary": "A Hacker News post questioning Anthropic's trustworthiness drew 355 points, showing some online distrust of AI labs. This is weak evidence because it is a tech-forum signal, not a poll.",
           "sources": [
             {
               "title": "Anthropic is speedrunning the \"trust\" problem",
@@ -83,14 +89,18 @@
           ]
         }
       ],
-      "failed_sources": []
+      "failed_sources": [
+        "Pew Research"
+      ]
     },
     {
       "id": "economy",
       "name": "Economy",
       "state": "none",
       "developments": [],
-      "failed_sources": []
+      "failed_sources": [
+        "Pew Research"
+      ]
     }
   ]
 }
