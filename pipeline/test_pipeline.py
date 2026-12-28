@@ -1032,6 +1032,31 @@ class Share(unittest.TestCase):
         self.assertTrue(any("share" in p for p in problems(doc)))
 
 
+class SitePages(unittest.TestCase):
+    def test_every_page_has_the_same_header_and_footer(self):
+        """The pages copy one header and one footer; only the nav's aria-current may differ."""
+        import re
+        from pathlib import Path
+        site = Path(__file__).resolve().parents[1] / "site"
+        def block(html, tag):
+            m = re.search(rf'<{tag} class="site-{tag}">.*?</{tag}>', html, re.S)
+            self.assertIsNotNone(m, tag)
+            return m.group(0).replace(' aria-current="page"', "")
+        def block_raw(html):
+            return re.search(r'<header class="site-header">.*?</header>', html, re.S).group(0)
+        NAV = ("index.html", "about.html", "signals.html", "method.html")
+        pages = sorted(site.glob("*.html"))
+        self.assertGreaterEqual(len(pages), 5)
+        first = pages[0].read_text()
+        for page in pages:
+            html = page.read_text()
+            for tag in ("header", "footer"):
+                self.assertEqual(block(html, tag), block(first, tag), f"{page.name} {tag} differs from {pages[0].name}")
+            # Each nav page marks its own link as current; pages outside the nav (the brief) mark none.
+            current = re.findall(r'<a href="([^"]+)" aria-current="page">', block_raw(html))
+            self.assertEqual(current, [page.name] if page.name in NAV else [], page.name)
+
+
 class Feed(unittest.TestCase):
     def test_brief_paragraph_and_build_feed_use_the_brief(self):
         import json, tempfile
