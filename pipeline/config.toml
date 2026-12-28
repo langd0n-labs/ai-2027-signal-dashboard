@@ -43,6 +43,27 @@ fred = [
   { id = "JTSLDL", name = "JOLTS layoffs and discharges (thousands)" },
   { id = "PAYEMS", name = "Nonfarm payroll employment (thousands)" },
 ]
+# Indeed Hiring Lab job postings: the whole US, AI-exposed US sectors, and software development outside the US.
+# A sector is a display_name in Indeed's job_postings_by_sector_<country>.csv; no sector means the whole country.
+indeed = [
+  { country = "US" },
+  { country = "US", sector = "Software Development" },
+  { country = "US", sector = "Customer Service" },
+  { country = "US", sector = "Administrative Assistance" },
+  { country = "GB", sector = "Software Development" },
+  { country = "DE", sector = "Software Development" },
+]
+# Entry-level work shows first in youth unemployment. The filters must pick one series.
+eurostat = [
+  { dataset = "une_rt_m", name = "EU youth unemployment rate (under 25, %, seasonally adjusted)", filters = { geo = "EU27_2020", age = "Y_LT25", sex = "T", s_adj = "SA", unit = "PC_ACT" } },
+]
+# ILOSTAT monthly youth unemployment, seasonally adjusted, for large economies outside the EU and the US.
+ilostat_youth = [
+  { country = "CAN", name = "Canada" },
+  { country = "JPN", name = "Japan" },
+  { country = "KOR", name = "South Korea" },
+  { country = "AUS", name = "Australia" },
+]
 hn_queries = ["AI layoffs", "replaced by AI", "entry-level jobs AI"]
 
 [[signals]]

@@ -201,6 +201,91 @@ class NewSources(unittest.TestCase):
         self.assertEqual(len(seen), 8)
 
 
+class LaborSeries(unittest.TestCase):
+    def setUp(self):
+        import fetch_sources
+        self.f = fetch_sources
+        for fn in (fetch_sources._indeed_file, fetch_sources._eurostat_rows, fetch_sources._ilo_youth_rows):
+            fn.cache_clear()
+
+    def patched(self, body_for):
+        from unittest import mock
+        return mock.patch("fetch_sources.get", lambda url, **kw: body_for(url))
+
+    def test_indeed_monthly_averages_mark_a_partial_month(self):
+        rows = ["date,jobcountry,indeed_job_postings_index,variable,display_name",
+                "2026-10-01,US,80,total postings,Software Development", "2026-10-31,US,82,total postings,Software Development",
+                "2026-10-31,US,10,new postings,Software Development", "2026-10-31,US,50,total postings,Nursing",
+                "2026-11-03,US,84,total postings,Software Development", "2026-12-02,US,99,total postings,Software Development"]
+        seen = []
+        with self.patched(lambda url: seen.append(url) or "\n".join(rows)):
+            out = self.f.indeed({"country": "US", "sector": "Software Development"}, "2026-11")
+            self.f.indeed({"country": "US", "sector": "Nursing"}, "2026-11")
+        self.assertEqual(len(seen), 1)  # one download per file, whatever the number of sectors
+        self.assertTrue(seen[0].endswith("/US/job_postings_by_sector_US.csv"))
+        self.assertEqual(out["status"], "ok")
+        self.assertIn("2026-10: 81, 2026-11: 84 (the last month runs only through 2026-11-03)", out["lines"][0])
+        self.assertNotIn("99", out["lines"][0])  # after the period
+
+    def test_indeed_country_total_reads_the_aggregate_file(self):
+        rows = ["date,jobcountry,indeed_job_postings_index_SA,indeed_job_postings_index_NSA,variable",
+                "2026-11-30,US,107.3,110,total postings", "2026-11-30,US,90,95,new postings"]
+        seen = []
+        with self.patched(lambda url: seen.append(url) or "\n".join(rows)):
+            out = self.f.indeed({"country": "US"}, "2026-11")
+        self.assertTrue(seen[0].endswith("/US/aggregate_job_postings_US.csv"))
+        self.assertIn("US, all job postings", out["lines"][0])
+        self.assertIn("2026-11: 107.3", out["lines"][0])
+        self.assertNotIn("(the last month", out["lines"][0])
+
+    def test_indeed_no_data_by_the_period_is_empty(self):
+        rows = ["date,jobcountry,indeed_job_postings_index_SA,indeed_job_postings_index_NSA,variable", "2026-12-01,US,1,1,total postings"]
+        with self.patched(lambda url: "\n".join(rows)):
+            self.assertEqual(self.f.indeed({"country": "US"}, "2026-11")["status"], "empty")
+
+    def eurostat_body(self, geo_size=1):
+        import json
+        return json.dumps({"id": ["geo", "time"], "size": [geo_size, 3],
+                           "dimension": {"time": {"category": {"index": {"2026-09": 0, "2026-10": 1, "2026-11": 2}}}},
+                           "value": {"0": 15.8, "2": 16.1}})
+
+    def test_eurostat_keeps_months_up_to_the_period(self):
+        series = {"dataset": "une_rt_m", "name": "EU youth", "filters": {"geo": "EU27_2020"}}
+        with self.patched(lambda url: self.eurostat_body()):
+            out = self.f.eurostat(series, "2026-10")
+        self.assertEqual(out["lines"], ["Eurostat, EU youth. Observations by month: 2026-09: 15.8"])
+        self.assertEqual(out["links"][0]["url"], "https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table")
+
+    def test_eurostat_filters_that_match_several_series_fail(self):
+        series = {"dataset": "une_rt_m", "name": "EU youth", "filters": {}}
+        with self.patched(lambda url: self.eurostat_body(geo_size=2)):
+            self.assertEqual(self.f.safe("Eurostat", self.f.eurostat, series, "2026-10")["status"], "failed")
+
+    def test_ilostat_one_line_per_country_and_missing_country(self):
+        rows = ["ref_area,source,indicator,sex,classif1,time,obs_value",
+                "CAN,x,UNE,SEX_T,Y15-24,2026M11,13.42", "CAN,x,UNE,SEX_T,Y15-24,2026M10,13.7", "CAN,x,UNE,SEX_T,Y15-24,2026M12,9"]
+        seen = []
+        countries = [{"country": "CAN", "name": "Canada"}, {"country": "JPN", "name": "Japan"}]
+        with self.patched(lambda url: seen.append(url) or "\n".join(rows)):
+            out = self.f.ilostat_youth(countries, "2026-11")
+        self.assertIn("ref_area=CAN%2BJPN", seen[0])
+        self.assertTrue(out["lines"][0].endswith("Canada: 2026-10: 13.7, 2026-11: 13.4"))
+        self.assertTrue(out["lines"][1].endswith("Japan: no observations by 2026-11."))
+        self.assertEqual(out["status"], "ok")
+
+    def test_weeks_skip_the_monthly_labor_series(self):
+        from unittest import mock
+        signal = {"indeed": [{"country": "US"}], "eurostat": [{"dataset": "d", "name": "n", "filters": {}}],
+                  "ilostat_youth": [{"country": "CAN", "name": "Canada"}]}
+        with mock.patch("fetch_sources.get", side_effect=AssertionError("fetched")):
+            self.assertEqual(self.f.collect(signal, "2026-W43"), [])
+
+    def test_labor_series_links_are_allowed(self):
+        for url in ("https://github.com/hiring-lab/job_postings_tracker",
+                    "https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table", "https://ilostat.ilo.org/data/"):
+            self.assertTrue(allowed({"url": url}), url)
+
+
 class Prompt(unittest.TestCase):
     def test_reports_empty_sources_apart_from_failed(self):
         evidence = [{"source": "FRED", "status": "ok", "lines": ["fred a"]},
