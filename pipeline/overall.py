@@ -11,8 +11,11 @@ It stops at midnight (0). A month without an overall reading does not move it.
 """
 
 MARGIN = 2
+# Calibrated to the scenario (#74): if every month from April 2025 read accelerating by the overall margin
+# (net MARGIN signals), the clock would reach midnight after 32 readings, at the end of 2027, the scenario's
+# superintelligence point. 900 / (32 * 2) = 14.06, rounded to 14. The clock keeps running after 2027.
 START_SECONDS = 15 * 60
-STEP_SECONDS = 30
+STEP_SECONDS = 14
 
 
 def overall_for(statuses):
