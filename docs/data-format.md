@@ -44,7 +44,7 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `entries[].period` | The month classified, `YYYY-MM`. A signal can have no entry for a month: the site shows "no reading". |
 | `entries[].status` | `accelerating` or `slowing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. Before December 2026, `slowing` was named `stabilizing`; the site still reads the old name. |
 | `entries[].confidence` | 1 (a guess) to 5 (strong, consistent evidence). |
-| `entries[].sources` | Links the reading rests on, at most 6. The model cites them by number from the links in its evidence, and the pipeline swaps the numbers for its own links, so every link is one the pipeline fetched. If the model cites none, the first links of the signal's own sources. Readings before January 2027 list the first links the pipeline gathered instead. |
+| `entries[].sources` | Links the reading rests on, at most 6. The model cites them by number from the links in its evidence, and the pipeline swaps the numbers for its own links, so every link is one the pipeline fetched. If the model cites none, the first links of the signal's own sources. Readings classified before cited links were added (#71) list the first links the pipeline gathered instead. |
 | `entries[].provider`, `model` | Which LLM classified the entry. `model` is the model that served the request. |
 | `entries[].run` | `backfill` for months classified after the fact, `scheduled` for the monthly run. |
 

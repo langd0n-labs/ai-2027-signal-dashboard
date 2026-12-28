@@ -71,5 +71,8 @@ def add_items(feed_id, new):
     for i in new:
         by_url.setdefault(i["url"], i)
     out = sorted(by_url.values(), key=lambda i: (i["date"], i["url"]))
-    (_dir / "items" / f"{feed_id}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    path = _dir / "items" / f"{feed_id}.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    tmp.replace(path)  # a crash mid-write leaves the old file, never a truncated one
     return out

@@ -24,21 +24,17 @@ Each reading cites the links it rests on, and the site shows those links.
 | Source | Past dates | Counts from | What the pipeline takes | Terms and notes |
 | --- | --- | --- | --- | --- |
 | [GOV.UK search API](https://www.gov.uk/api/search.json) | Yes, by publication date | Every month | Pages across UK government that mention "artificial intelligence" this period, with AI titles; the count this period and the one before | Open Government Licence. People, organisations and groups are left out. |
-| [Pew Research Center](https://www.pewresearch.org/feed/) | Yes, by paging the feed | Every month | Posts with AI titles this period | Headlines and links only. |
+| [Pew Research Center](https://www.pewresearch.org/feed/) | Yes, by paging the feed | Every month | Posts with AI titles this period | Pew's terms of use cover content from its RSS feeds; keep its notices and cite it as "Title." Pew Research Center, Washington, D.C. (date) URL. Do not imply endorsement. Headlines and links only. |
 | [World Bank Documents & Reports API](https://search.worldbank.org/api/v3/wds) | Yes, by document date | Every month | Documents with AI titles this period | Non-commercial use of the API is allowed with attribution: "The World Bank Group authorizes the use of this material subject to the terms and conditions on its website, Legal" (www.worldbank.org/en/about/legal). Headlines and links only. |
-| [YouGov](https://today.yougov.com/rss) | No (about 4 months held) | 2027-01 | Articles with AI titles | Stored feed. |
-| [UN News](https://news.un.org/feed/subscribe/en/news/all/rss.xml) | No (about 1 week held) | 2027-01 | Stories with AI titles | Stored feed. |
-| [UN Secretary-General](https://www.un.org/sg/en/rss.xml) | No (10 items held) | 2027-01 | Statements with AI titles | Stored feed. |
-| [Federal Reserve speeches](https://www.federalreserve.gov/feeds/speeches.xml) | No (15 items held) | 2027-01 | Speeches with AI titles | Stored feed. |
-| [ECB press](https://www.ecb.europa.eu/rss/press.html) | No (about 3 weeks held) | 2027-01 | Press items with AI titles | Stored feed. |
-| [Bank of England speeches](https://www.bankofengland.co.uk/rss/speeches) | No (50 items held) | 2027-01 | Speeches with AI titles | Stored feed. |
-| [EU digital strategy](https://digital-strategy.ec.europa.eu/en/rss.xml) | No (10 items held) | 2027-01 | Items with AI titles | Stored feed. |
+| [Federal Reserve speeches](https://www.federalreserve.gov/feeds/speeches.xml) | No (15 items held) | 2027-01 | Speeches with AI titles | Public domain; cite the Board. Stored feed. |
+| [ECB press](https://www.ecb.europa.eu/rss/press.html) | No (about 3 weeks held) | 2027-01 | Press items with AI titles | Free use with the ECB cited as the source. Stored feed. |
+| [EU digital strategy](https://digital-strategy.ec.europa.eu/en/rss.xml) | No (10 items held) | 2027-01 | Items with AI titles | European Commission content is CC BY 4.0. Stored feed. |
 
 A stored feed keeps only recent items, so it cannot answer for a past period. Every run, monthly and weekly, adds its current AI items to the source cache, and a period reads them from there. It counts from its `from` month, the first full month after it was added.
 
 ## The source cache
 
-`pipeline/source_cache.py` keeps every raw response and the stored feed items between runs, outside git. The workflows restore the newest copy from the `source-cache` release before a run, and upload a new `.xz` copy after it, keeping the five newest. `run.py --reuse-cache` answers each fetch from the cache where it can, so a rerun with changed definitions sees the same evidence as the run that stored it.
+`pipeline/source_cache.py` keeps every raw response and the stored feed items between runs, outside git. The workflows restore the newest copy from the `source-cache` release before a run, and upload a new copy after it, keeping the five newest. The release is public and the cache holds raw third-party responses, so each copy is `.xz`-compressed and then encrypted with the `SOURCE_CACHE_KEY` secret. A run saves the cache even when classification fails, but never after a failed restore. `--reuse-cache` uses the newest stored response for each URL; Pew's feed pages shift as posts are added, so the pipeline removes repeated items. `run.py --reuse-cache` answers each fetch from the cache where it can, so a rerun with changed definitions sees the same evidence as the run that stored it.
 
 ## Weekly developments
 
@@ -67,6 +63,9 @@ The slower series inform only the monthly readings. The site says so above the w
 - **Layoffs.fyi**: no public API, and its data sits in an Airtable view. Scraping it may break its terms.
 - **Google Trends**: no official API.
 - **GDELT DOC 2.0 API**: removed in #71. After the first request from an address, every request gets HTTP 429, so it returned no data from April 2026. #78 tracks a workaround. Its Events protest codes need no key but a large download volume.
+- **YouGov**: its public data licence forbids bots and automated scripts without written permission. Ask YouGov before adding it.
+- **Bank of England speeches**: its terms allow public non-commercial reuse only with permission. A permission form is linked from bankofengland.co.uk/legal.
+- **UN News and UN Secretary-General feeds**: the UN terms page refused automated reading, so the terms are not yet checked.
 - **Metaculus**: its terms of use allow automated access only through an API they name, and forbid republishing content without written permission.
 - **World Economic Forum, IMF, OECD, BIS, Gallup**: blocked for scripts (HTTP 403, a Cloudflare challenge, or 404) when checked on 2026-12-21.
 - **Congress.gov API**: needs an API key. Worth adding for policy if a key is available.

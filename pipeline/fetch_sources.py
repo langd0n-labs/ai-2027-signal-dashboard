@@ -31,8 +31,7 @@ ALLOWED_HOSTS = {
     "news.ycombinator.com", "huggingface.co", "en.wikipedia.org",
     "blog.gdeltproject.org",  # GDELT is no longer fetched (#78); older readings still link to it
     # broad sources (broad_sources.py)
-    "www.gov.uk", "www.pewresearch.org", "documents.worldbank.org", "today.yougov.com", "news.un.org",
-    "www.un.org", "www.federalreserve.gov", "www.ecb.europa.eu", "www.bankofengland.co.uk",
+    "www.gov.uk", "www.pewresearch.org", "documents.worldbank.org", "www.federalreserve.gov", "www.ecb.europa.eu",
     "digital-strategy.ec.europa.eu",
 }
 

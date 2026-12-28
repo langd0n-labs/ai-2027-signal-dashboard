@@ -970,7 +970,7 @@ class Broad(unittest.TestCase):
         self.b._pew_page.cache_clear()
 
     def test_ai_titles(self):
-        for title in ("AI and jobs", "Artificial intelligence act", "ChatGPT use", "Large language models in court"):
+        for title in ("AI and jobs", "Artificial intelligence act", "ChatGPT use", "Large language models in court", "Rules for A.I. firms", "OpenAI deal", "Deepfakes law"):
             self.assertTrue(self.b.is_ai(title), title)
         for title in ("Said Ai Weiwei", "Interest rates", "Paid leave"):
             self.assertFalse(self.b.is_ai(title), title)
@@ -1030,6 +1030,38 @@ class Broad(unittest.TestCase):
         self.assertEqual([l["url"] for l in dec[0]["links"]], ["https://www.federalreserve.gov/a.htm"])  # the non-AI item is not kept
         self.assertTrue(nov[0]["broad"])
 
+    def test_stored_items_count_when_the_feed_cannot_be_fetched(self):
+        import source_cache
+        from unittest import mock
+        source_cache.start(tempfile.mkdtemp())
+
+        def down(url, **kw):
+            raise TimeoutError
+        try:
+            source_cache.add_items("fed", [{"date": "2026-11-12", "title": "AI and inequality", "url": "https://www.federalreserve.gov/old.htm"}])
+            with mock.patch("broad_sources.get", down):
+                nov = self.b.stored_feed("fed", "2026-11")
+                self.b.refresh_stored.cache_clear()
+                with self.assertRaises(RuntimeError):
+                    self.b.stored_feed("fed", "2026-12")  # nothing stored for December and no fetch: the source failed
+        finally:
+            source_cache.stop()
+        self.assertEqual(nov["status"], "ok")
+
+    def test_pew_page_past_the_end_and_repeated_items(self):
+        import urllib.error
+        from unittest import mock
+        page = pew_page([("AI in April", "Thu, 03 Apr 2025 10:00:00 GMT")])
+
+        def fake_get(url, **kw):
+            n = int(url.rsplit("=", 1)[1])
+            if n == 3:
+                raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+            return page  # the same item on pages 1 and 2
+        with mock.patch("broad_sources.get", fake_get):
+            out = self.b.pew("2025-04")
+        self.assertEqual(len(out["links"]), 1)
+
     def test_fetched_once_per_period_and_shared_by_every_signal(self):
         from unittest import mock
         calls = []
@@ -1062,9 +1094,9 @@ class Citations(unittest.TestCase):
         out = checker(links)({**good, "sources": [2, 2, 1, 3, 4, 5, 6, 7]})
         self.assertEqual([l["title"] for l in out["sources"]], ["2", "1", "3", "4", "5", "6"])  # deduplicated, at most 6
         self.assertEqual(checker(links)({**good, "sources": []})["sources"], [])
-        for bad in ([9], [0], ["1"], None):
-            with self.assertRaises(ValueError):
-                checker(links)({**good, "sources": bad})
+        self.assertEqual([l["title"] for l in checker(links)({**good, "sources": [9, 0, "1", 3]})["sources"]], ["3"])  # bad numbers dropped
+        with self.assertRaises(ValueError):
+            checker(links)({**good, "sources": None})
 
     def run_main(self, evidence, cited):
         import json

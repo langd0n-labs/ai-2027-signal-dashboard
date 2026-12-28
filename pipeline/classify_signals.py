@@ -64,13 +64,15 @@ def build_prompt(signal, period, evidence, links=()):
 
 
 def checker(links):
-    """validate(), then swap the cited link numbers for the pipeline's own links (at most MAX_CITED)."""
+    """validate(), then swap the cited link numbers for the pipeline's own links (at most MAX_CITED).
+    A number that names no link is dropped: a bad citation must not cost the reading."""
 
     def check(result):
         nums = result.get("sources")
-        if not isinstance(nums, list) or any(type(n) is not int or not 1 <= n <= len(links) for n in nums):
+        if not isinstance(nums, list):
             raise ValueError(f"bad source numbers {nums!r}")
-        return {**validate(result), "sources": [links[n - 1] for n in dict.fromkeys(nums)][:MAX_CITED]}
+        good = [n for n in dict.fromkeys(nums) if type(n) is int and 1 <= n <= len(links)]
+        return {**validate(result), "sources": [links[n - 1] for n in good][:MAX_CITED]}
 
     return check
 

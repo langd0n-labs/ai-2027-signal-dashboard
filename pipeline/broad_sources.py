@@ -14,6 +14,7 @@ Two kinds:
 
 import json
 import re
+import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import date
@@ -25,7 +26,8 @@ from fetch_sources import QUICK, bounds, get, prev_period, safe, unit
 
 # "AI" and "LLM" match in capitals only, so "Ai Weiwei" does not count; the phrases match in any case.
 AI_TITLE = re.compile(
-    r"\b(AI|A\.I\.|LLMs?|(?i:artificial intelligence|machine learning|generative|chatbots?|chatgpt|large language models?|frontier models?))\b"
+    r"\b(AI|LLMs?|OpenAI|Anthropic|DeepMind|(?i:artificial intelligence|machine learning|generative|chatbots?|chatgpt|"
+    r"large language models?|frontier models?|deepfakes?))\b|(?<!\w)A\.I\.(?!\w)"
 )
 ITEMS_LISTED = 8  # per source and period; the model sees at most this many titles from one source
 MAX_BROAD_LINKS = ITEMS_LISTED
@@ -89,7 +91,8 @@ def _rss_items(text):
             continue
         fields = {c.tag.rsplit("}", 1)[-1]: c for c in el}
         title = (fields["title"].text or "").strip() if "title" in fields else ""
-        link = fields.get("link")
+        links = [c for c in el if c.tag.rsplit("}", 1)[-1] == "link"]
+        link = next((c for c in links if c.get("rel") in (None, "alternate")), links[0] if links else None)
         url = (link.text or link.get("href") or "").strip() if link is not None else ""
         raw = next((fields[k].text for k in ("pubDate", "published", "updated", "date") if k in fields and fields[k].text), "")
         try:
@@ -107,17 +110,23 @@ def _rss_items(text):
 def pew(period):
     """Pew Research Center posts this period with an AI title. The feed pages back in time, so past periods work."""
     start, end = bounds(period)
-    found = []
+    found = {}
     for n in range(1, PEW_MAX_PAGES + 1):
-        page = _rss_items(_pew_page(n))
+        try:
+            page = _rss_items(_pew_page(n))
+        except urllib.error.HTTPError as e:
+            if e.code != 404 or n == 1:  # a page past the end of the feed is a 404
+                raise
+            break
         if not page:
             break
-        found += [i for i in page if start.isoformat() <= i["date"] <= end.isoformat() and is_ai(i["title"])]
+        # pages shift as posts are added, so an item can appear on two pages (and on two cached pages in a rerun)
+        found.update((i["url"], i) for i in page if start.isoformat() <= i["date"] <= end.isoformat() and is_ai(i["title"]))
         if min(i["date"] for i in page) < start.isoformat():
             break
     else:
         raise RuntimeError(f"Pew feed did not reach {start} within {PEW_MAX_PAGES} pages")
-    return _result("Pew Research", f"Pew Research Center posts about AI this {unit(period)} (US public opinion research):", found)
+    return _result("Pew Research", f"Pew Research Center posts about AI this {unit(period)} (US public opinion research):", list(found.values()))
 
 
 def worldbank(period):
@@ -136,12 +145,8 @@ def worldbank(period):
 
 # Feeds that keep only recent items: stored between runs, counted from the month in config "from".
 STORED_FEEDS = {
-    "yougov": ("YouGov", "https://today.yougov.com/rss", "YouGov articles about AI (polling, mostly US and UK)"),
-    "un_news": ("UN News", "https://news.un.org/feed/subscribe/en/news/all/rss.xml", "UN News stories about AI"),
-    "un_sg": ("UN Secretary-General", "https://www.un.org/sg/en/rss.xml", "UN Secretary-General statements about AI"),
     "fed": ("Federal Reserve", "https://www.federalreserve.gov/feeds/speeches.xml", "Federal Reserve speeches about AI"),
     "ecb": ("ECB", "https://www.ecb.europa.eu/rss/press.html", "European Central Bank press items about AI"),
-    "boe": ("Bank of England", "https://www.bankofengland.co.uk/rss/speeches", "Bank of England speeches about AI"),
     "eu_digital": ("EU digital strategy", "https://digital-strategy.ec.europa.eu/en/rss.xml", "European Commission digital strategy items about AI"),
 }
 
@@ -155,9 +160,19 @@ def refresh_stored(feed_id):
 
 
 def stored_feed(feed_id, period):
+    """A period's items from the store. If the feed cannot be fetched now, the stored items still count;
+    the source fails only when the fetch fails and the store has nothing for the period."""
     name, _, label = STORED_FEEDS[feed_id]
     start, end = bounds(period)
-    items = [i for i in refresh_stored(feed_id) if start.isoformat() <= i["date"] <= end.isoformat()]
+    try:
+        stored = refresh_stored(feed_id)
+    except Exception:  # noqa: BLE001 - fall back to the store; raise below if it has nothing
+        stored, fresh = tuple(source_cache.items(feed_id)), False
+    else:
+        fresh = True
+    items = [i for i in stored if start.isoformat() <= i["date"] <= end.isoformat()]
+    if not fresh and not items:
+        raise RuntimeError(f"{name} could not be fetched and the store has no items for {period}")
     return _result(name, f"{label} this {unit(period)}:", items)
 
 

@@ -93,27 +93,11 @@ id = "pew"
 id = "worldbank"
 
 [[broad]]
-id = "yougov"
-from = "2027-01"
-
-[[broad]]
-id = "un_news"
-from = "2027-01"
-
-[[broad]]
-id = "un_sg"
-from = "2027-01"
-
-[[broad]]
 id = "fed"
 from = "2027-01"
 
 [[broad]]
 id = "ecb"
-from = "2027-01"
-
-[[broad]]
-id = "boe"
 from = "2027-01"
 
 [[broad]]
