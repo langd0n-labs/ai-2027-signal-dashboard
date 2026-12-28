@@ -23,6 +23,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import feed
 from classify_signals import classify
 from fetch_sources import prev_month
 from run import ROOT, EVIDENCE, DATA, last_complete_month, load_config, month
@@ -371,6 +372,7 @@ def main(argv=None):
             return 0
     path.write_text(json.dumps(brief, indent=2, ensure_ascii=False) + "\n")
     print(f"brief: wrote data/briefs/{period}.json")
+    feed.write(doc, DATA.parent / "feed.xml")  # the feed carries the brief's first paragraph
     return 0
 
 

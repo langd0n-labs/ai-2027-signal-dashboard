@@ -85,7 +85,7 @@ def merge(doc, new_entries, signals, now):
         "period": "month",
         "overall": newest(history),
         "overall_by_period": history,
-        "share": share_text(entries, signals, newest(history)),
+        "share": share_text(newest(history)),
         "signals": public_signals(signals),
         "entries": entries,
     }
@@ -120,7 +120,7 @@ def main(argv=None):
         doc = json.loads(DATA.read_text())
         signals = load_config()["signals"]
         history = overall_by_period(doc["entries"], [s["id"] for s in signals])
-        doc.update(overall=newest(history), overall_by_period=history, share=share_text(doc["entries"], signals, newest(history)),
+        doc.update(overall=newest(history), overall_by_period=history, share=share_text(newest(history)),
                    signals=public_signals(signals))
         DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
         feed.write(doc, DATA.parent / "feed.xml")
