@@ -31,6 +31,9 @@ jobs:
           cp data/feed.xml _site/feed.xml
           if [ -d data/briefs ]; then cp -R data/briefs _site/data/; fi
           if [ -f data/weekly.json ]; then cp data/weekly.json _site/data/; fi # absent until the first weekly update
+          # Stamp the commit into the CSS and JS links, so a deploy never pairs new HTML with a cached old file.
+          sed -i -E "s/(href|src)=\"(style\.css|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::12}\"/" _site/*.html
+          grep -q 'href="style.css?v=' _site/index.html || { echo "::error::The asset links were not stamped"; exit 1; }
       - uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1.8.1
         with:
           source-dir: _site
