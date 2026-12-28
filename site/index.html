@@ -53,7 +53,7 @@
     <div id="signals" class="grid"></div>
     <!-- app.js moves the legend into the grid, after the cards. It starts open; the summary collapses it. -->
     <details id="legend" class="legend-card" open>
-      <summary><span>Legend</span><svg class="bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><rect x="1" y="10" width="3.5" height="5" rx="1"/><rect x="6.5" y="7" width="3.5" height="8" rx="1"/><rect x="12" y="3" width="3.5" height="12" rx="1"/></svg></summary>
+      <summary><span>Legend</span><span class="toggle"><span class="when-open">Hide</span><span class="when-closed">Show</span><svg class="chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
       <div class="legend-body">
         <p>Each card's line shows its reading month by month: up for accelerating, middle for unclear, down for slowing.</p>
         <p><span class="dot filled" aria-hidden="true"></span> Monthly run</p>
