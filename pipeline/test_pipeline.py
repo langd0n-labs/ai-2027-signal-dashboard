@@ -205,7 +205,7 @@ class LaborSeries(unittest.TestCase):
     def setUp(self):
         import fetch_sources
         self.f = fetch_sources
-        for fn in (fetch_sources._indeed_file, fetch_sources._eurostat_rows, fetch_sources._ilo_youth_rows):
+        for fn in (fetch_sources._indeed_download, fetch_sources._eurostat_rows, fetch_sources._ilo_youth_rows):
             fn.cache_clear()
 
     def patched(self, body_for):
@@ -280,10 +280,47 @@ class LaborSeries(unittest.TestCase):
         with mock.patch("fetch_sources.get", side_effect=AssertionError("fetched")):
             self.assertEqual(self.f.collect(signal, "2026-W43"), [])
 
-    def test_labor_series_links_are_allowed(self):
+    def test_shared_hosts_allow_only_the_sources_paths(self):
         for url in ("https://github.com/hiring-lab/job_postings_tracker",
                     "https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table", "https://ilostat.ilo.org/data/"):
             self.assertTrue(allowed({"url": url}), url)
+        for url in ("https://github.com/someone/else", "https://ec.europa.eu/commission/x", "http://ilostat.ilo.org/data/"):
+            self.assertFalse(allowed({"url": url}), url)
+        from check_data import bad_link
+        self.assertTrue(bad_link({"url": "https://github.com/someone/else"}))
+        self.assertFalse(bad_link({"url": "https://github.com/hiring-lab/job_postings_tracker"}))
+
+    def test_a_failed_indeed_file_is_fetched_once_and_others_continue(self):
+        import json
+        calls = []
+
+        def body(url):
+            calls.append(url)
+            if "hiring-lab" in url:
+                raise OSError("down")
+            return self.eurostat_body()
+
+        signal = {"indeed": [{"country": "US", "sector": "Software Development"}, {"country": "US", "sector": "Customer Service"}],
+                  "eurostat": [{"dataset": "une_rt_m", "name": "EU youth", "filters": {"geo": "EU27_2020"}}]}
+        with self.patched(body):
+            parts = self.f.collect(signal, "2026-11")
+        self.assertEqual([p["status"] for p in parts], ["failed", "failed", "ok"])
+        self.assertEqual(sum("hiring-lab" in u for u in calls), 1)
+
+    def test_indeed_says_when_the_period_has_no_data_yet(self):
+        rows = ["date,jobcountry,indeed_job_postings_index_SA,indeed_job_postings_index_NSA,variable", "2026-11-20,US,100,100,total postings"]
+        with self.patched(lambda url: "\n".join(rows)):
+            line = self.f.indeed({"country": "US"}, "2026-12")["lines"][0]
+        self.assertIn("(no data yet for 2026-12; the data run through 2026-11-20)", line)
+
+    def test_eurostat_dense_list_values(self):
+        import json
+        body = json.dumps({"id": ["geo", "time"], "size": [1, 3],
+                           "dimension": {"time": {"category": {"index": {"2026-09": 0, "2026-10": 1, "2026-11": 2}}}},
+                           "value": [15.8, None, 16.1]})
+        with self.patched(lambda url: body):
+            out = self.f.eurostat({"dataset": "d", "name": "n", "filters": {}}, "2026-11")
+        self.assertIn("2026-09: 15.8, 2026-11: 16.1", out["lines"][0])
 
 
 class Prompt(unittest.TestCase):

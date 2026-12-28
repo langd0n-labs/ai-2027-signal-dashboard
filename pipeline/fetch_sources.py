@@ -36,6 +36,9 @@ ALLOWED_HOSTS = {
     # labor series: Indeed Hiring Lab (its data repository), Eurostat, ILOSTAT
     "github.com", "ec.europa.eu", "ilostat.ilo.org",
 }
+# Hosts that serve many owners: a link must also start with the source's own path. Broad-source feeds can carry
+# any URL, so github.com without a path would let a feed item link to any repository.
+ALLOWED_PATHS = {"github.com": ("/hiring-lab/job_postings_tracker",), "ec.europa.eu": ("/eurostat/",)}
 
 
 def month_bounds(period):
@@ -104,8 +107,15 @@ def result(source, lines, links, found):
     return {"source": source, "status": "ok" if found else "empty", "lines": lines, "links": links}
 
 
+def allowed_url(url):
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        return False
+    return parts.path.startswith(ALLOWED_PATHS.get(parts.hostname, ("",)))
+
+
 def allowed(link):
-    return urllib.parse.urlsplit(link["url"]).hostname in ALLOWED_HOSTS
+    return allowed_url(link["url"])
 
 
 def safe(source, fn, *args, max_links=MAX_LINKS_PER_SOURCE):
@@ -142,9 +152,24 @@ def _months_text(obs):
 INDEED = "https://raw.githubusercontent.com/hiring-lab/job_postings_tracker/master"
 
 
-@lru_cache(maxsize=None)
 def _indeed_file(country, by_sector):
-    """Daily 'total postings' index values from one Indeed Hiring Lab file, by sector ("" for the whole country)."""
+    """Daily 'total postings' index values from one Indeed Hiring Lab file, by sector ("" for the whole country).
+    A failed download is remembered for the run, so the other entries that read the same file fail at once."""
+    out = _indeed_download(country, by_sector)
+    if isinstance(out, Exception):
+        raise out
+    return out
+
+
+@lru_cache(maxsize=None)
+def _indeed_download(country, by_sector):
+    try:
+        return _indeed_parse(country, by_sector)
+    except Exception as e:  # noqa: BLE001 - re-raised by _indeed_file for every entry
+        return e
+
+
+def _indeed_parse(country, by_sector):
     if by_sector:
         url, column = f"{INDEED}/{country}/job_postings_by_sector_{country}.csv", "indeed_job_postings_index"
     else:
@@ -170,8 +195,12 @@ def indeed(series, period):
         months.setdefault(d[:7], []).append(v)
     obs = [(m, round(sum(vs) / len(vs), 1)) for m, vs in sorted(months.items())][-13:]
     last = daily[-1][0]
-    partial = last < month_bounds(last[:7])[1].isoformat()
-    note = f" (the last month runs only through {last})" if partial else ""
+    if last[:7] < f"{end:%Y-%m}":
+        note = f" (no data yet for {end:%Y-%m}; the data run through {last})"
+    elif last < month_bounds(last[:7])[1].isoformat():
+        note = f" (the last month runs only through {last})"
+    else:
+        note = ""
     line = (f"Indeed Hiring Lab job postings index, {label} (seasonally adjusted, 1 February 2020 = 100). "
             f"Monthly averages: {_months_text(obs)}{note}")
     return result("Indeed Hiring Lab", [line],
@@ -187,6 +216,8 @@ def _eurostat_rows(dataset, filters):
     if any(size != 1 for dim, size in zip(data["id"], data["size"]) if dim != "time"):
         raise ValueError(f"Eurostat {dataset}: the filters match more than one series")
     index, values = data["dimension"]["time"]["category"]["index"], data["value"]
+    if isinstance(values, list):  # JSON-stat may send dense data as a list, with null for a missing value
+        values = {str(i): v for i, v in enumerate(values) if v is not None}
     return tuple(sorted((month, values[str(i)]) for month, i in index.items() if str(i) in values))
 
 
