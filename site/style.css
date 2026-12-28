@@ -80,7 +80,7 @@ a:hover { color: var(--accent); }
 /* Overall: a dark card in both color schemes, so it stands out on the page. */
 .overall { --paper: #f1ece0; --dim: #b9b1a1; --red: #ff5a4a; --c: #a59e8f; position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: start; background: #1d1b18; color: var(--paper); border: 1px solid #1d1b18; padding: 24px 64px 24px 24px; }
 .overall[data-status="accelerating"] { --c: #f0766c; }
-.overall[data-status="stabilizing"] { --c: #6fbfab; }
+.overall[data-status="slowing"] { --c: #6fbfab; }
 .overall-clock { margin: 0; }
 .overall .clock { width: 100%; height: auto; display: block; overflow: visible; }
 .clock .face { fill: #26231d; stroke: var(--paper); stroke-width: 1.5; }
@@ -113,7 +113,7 @@ a:hover { color: var(--accent); }
   .overall-clock { width: min(56vw, 200px); }
 }
 :is(.card, .overall)[data-status="accelerating"] { --status: var(--accel); }
-:is(.card, .overall)[data-status="stabilizing"] { --status: var(--stable); }
+:is(.card, .overall)[data-status="slowing"] { --status: var(--stable); }
 :is(.card, .overall)[data-status="unclear"] { --status: var(--unclear); }
 :is(.card, .overall)[data-status="no_change"] { --status: var(--unclear); }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -135,7 +135,7 @@ a:hover { color: var(--accent); }
 .strip { display: flex; gap: 4px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .mark { width: 30px; height: 30px; display: grid; place-items: center; font-size: 0.75rem; line-height: 1; border: 2px solid var(--c, var(--rule)); color: var(--c, var(--muted)); }
 .mark[data-status="accelerating"] { --c: var(--accel); }
-.mark[data-status="stabilizing"] { --c: var(--stable); }
+.mark[data-status="slowing"] { --c: var(--stable); }
 .mark[data-status="unclear"] { --c: var(--unclear); }
 .mark[data-status="no_change"] { --c: var(--unclear); }
 .mark[data-run="scheduled"] { background: var(--c); color: var(--surface); }
@@ -150,7 +150,7 @@ a:hover { color: var(--accent); }
 .trend-line { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .trend-dot { --c: var(--unclear); fill: var(--c); stroke: var(--surface); stroke-width: 2; }
 .trend-dot[data-status="accelerating"] { --c: var(--accel); }
-.trend-dot[data-status="stabilizing"] { --c: var(--stable); }
+.trend-dot[data-status="slowing"] { --c: var(--stable); }
 .trend-dot[data-run="backfill"] { fill: var(--surface); stroke: var(--c); }
 .legend .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
 .legend .dot.filled { background: var(--muted); }
@@ -219,7 +219,7 @@ a:hover { color: var(--accent); }
 .brief-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
 .pill { display: inline-block; font-weight: 700; font-size: 0.9rem; padding: 3px 10px; border: 2px solid var(--c, var(--rule)); color: var(--c, var(--muted)); }
 .pill[data-status="accelerating"], .brief-signal[data-status="accelerating"] { --c: var(--accel); }
-.pill[data-status="stabilizing"], .brief-signal[data-status="stabilizing"] { --c: var(--stable); }
+.pill[data-status="slowing"], .brief-signal[data-status="slowing"] { --c: var(--stable); }
 .pill[data-status="unclear"], .brief-signal[data-status="unclear"] { --c: var(--unclear); }
 .conf { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
 .dots { display: inline-flex; gap: 4px; }

@@ -90,7 +90,7 @@ def build_prompt(signal, period, evidence, links):
         f"Signal: {signal['name']}",
         f"Week: {w['start']} to {w['end']}. The week before: {c['start']} to {c['end']}.",
         f"Accelerating means: {signal['accelerating']}",
-        f"Stabilizing means: {signal['stabilizing']}",
+        f"Slowing means: {signal['slowing']}",
         "",
         "Evidence:",
     ]
