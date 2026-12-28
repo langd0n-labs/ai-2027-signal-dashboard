@@ -165,8 +165,11 @@ jobs:
           set -o pipefail
           name="source-cache-$(date -u +%Y%m%dT%H%M%SZ).tar.xz.enc"
           tar -C cache -cJf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SOURCE_CACHE_KEY -out "$RUNNER_TEMP/$name"
-          gh release view source-cache >/dev/null 2>&1 || gh release create source-cache --prerelease --latest=false \
-            --title "Source cache" --notes "Encrypted raw source responses and stored feed items for the pipeline (pipeline/source_cache.py). Not a software release."
+          if ! out="$(gh api "repos/$GH_REPO/releases/tags/source-cache" 2>&1)"; then
+            grep -q "HTTP 404" <<<"$out" || { echo "$out"; exit 1; }
+            gh release create source-cache --prerelease --latest=false \
+              --title "Source cache" --notes "Encrypted raw source responses and stored feed items for the pipeline (pipeline/source_cache.py). Not a software release."
+          fi
           gh release upload source-cache "$RUNNER_TEMP/$name"
           gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | .[:-5][]' |
             while read -r old; do gh release delete-asset source-cache "$old" --yes; done

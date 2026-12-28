@@ -1059,8 +1059,13 @@ class Broad(unittest.TestCase):
                 raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
             return page  # the same item on pages 1 and 2
         with mock.patch("broad_sources.get", fake_get):
+            with self.assertRaises(RuntimeError):  # the feed ended before April 2025 was reached
+                self.b.pew("2025-04")
+        page2 = pew_page([("AI in April", "Thu, 03 Apr 2025 10:00:00 GMT"), ("Older", "Mon, 31 Mar 2025 10:00:00 GMT")])
+        with mock.patch("broad_sources.get", lambda url, **kw: page2):
+            self.b._pew_page.cache_clear()
             out = self.b.pew("2025-04")
-        self.assertEqual(len(out["links"]), 1)
+        self.assertEqual(len(out["links"]), 1)  # the item repeated on pages 1 and 2 is listed once
 
     def test_fetched_once_per_period_and_shared_by_every_signal(self):
         from unittest import mock

@@ -52,7 +52,10 @@ def save(url, body):
     if _dir is None:
         return
     record = {"url": url, "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "body": body}
-    _response_path(url).write_text(json.dumps(record, ensure_ascii=False))
+    path = _response_path(url)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record, ensure_ascii=False))
+    tmp.replace(path)
 
 
 def items(feed_id):

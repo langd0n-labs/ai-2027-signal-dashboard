@@ -117,9 +117,9 @@ def pew(period):
         except urllib.error.HTTPError as e:
             if e.code != 404 or n == 1:  # a page past the end of the feed is a 404
                 raise
-            break
+            raise RuntimeError(f"Pew feed ended before {start}") from e
         if not page:
-            break
+            raise RuntimeError(f"Pew feed ended before {start}")
         # pages shift as posts are added, so an item can appear on two pages (and on two cached pages in a rerun)
         found.update((i["url"], i) for i in page if start.isoformat() <= i["date"] <= end.isoformat() and is_ai(i["title"]))
         if min(i["date"] for i in page) < start.isoformat():
@@ -168,12 +168,14 @@ def stored_feed(feed_id, period):
         stored = refresh_stored(feed_id)
     except Exception:  # noqa: BLE001 - fall back to the store; raise below if it has nothing
         stored, fresh = tuple(source_cache.items(feed_id)), False
+        print(f"{name}: feed could not be fetched; using stored items")
     else:
         fresh = True
     items = [i for i in stored if start.isoformat() <= i["date"] <= end.isoformat()]
     if not fresh and not items:
         raise RuntimeError(f"{name} could not be fetched and the store has no items for {period}")
-    return _result(name, f"{label} this {unit(period)}:", items)
+    extra = [] if fresh else [f"{name} could not be fetched this run; these are the items stored earlier."]
+    return _result(name, f"{label} this {unit(period)}:", items, extra)
 
 
 DATED = {"govuk": ("GOV.UK", govuk), "pew": ("Pew Research", pew), "worldbank": ("World Bank", worldbank)}
