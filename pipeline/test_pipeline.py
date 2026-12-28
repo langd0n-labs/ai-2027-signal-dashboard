@@ -440,7 +440,7 @@ class Overall(unittest.TestCase):
     def test_share_does_not_need_signal_names(self):
         doc = good_doc()
         del doc["signals"][0]["name"]
-        self.assertNotIn("share", " ".join(problems(doc)))
+        self.assertEqual(problems(doc), [])
 
     def test_check_data_catches_stale_overall(self):
         doc = good_doc()
@@ -1033,6 +1033,18 @@ class Share(unittest.TestCase):
 
 
 class Feed(unittest.TestCase):
+    def test_item_html_escapes_and_handles_gaps(self):
+        from feed import item_html
+        signals = [{"id": "policy", "name": "Policy & <rules>"}, {"id": "labor", "name": "Labor market"}]
+        entries = [{"signal": "policy", "period": "2026-11", "status": "no_change"}]
+        body = item_html("2026-11", {"status": "unclear", "justification": "a < b"}, entries, signals)
+        self.assertNotIn("to midnight", body)  # no clock fields: no clock paragraph
+        self.assertIn("<li>Policy &amp; &lt;rules&gt;: no change</li>", body)
+        self.assertIn("<li>Labor market: no reading</li>", body)
+        self.assertIn("Overall: unclear. a &lt; b", body)
+        full = item_html("2026-11", {"status": "unclear", "justification": "x", "seconds": 396, "change_seconds": -14}, entries, signals)
+        self.assertTrue(full.startswith("<p>6m 36s to midnight. AI 2027 pace: 5m 40s.<br>14 seconds closer this month.</p>"))
+
     def test_feed_is_valid_and_matches_the_data(self):
         import json
         import xml.etree.ElementTree as ET

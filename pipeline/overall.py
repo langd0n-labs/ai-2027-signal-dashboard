@@ -62,7 +62,7 @@ def pace_seconds(period):
     the dotted hand on the site. "2026-11" -> 340."""
     y, m = map(int, period.split("-"))
     sy, sm = map(int, START_PERIOD.split("-"))
-    months = (y - sy) * 12 + m - sm + 1
+    months = max(0, (y - sy) * 12 + m - sm + 1)
     return max(0, START_SECONDS - MARGIN * STEP_SECONDS * months)
 
 
