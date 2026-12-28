@@ -93,13 +93,15 @@ a:hover { color: var(--accent); }
 .clock .hand { stroke: var(--paper); stroke-linecap: round; }
 .clock .hand.hour { stroke-width: 4; }
 .clock .hand.minute { stroke: var(--c); stroke-width: 3.2; }
-.clock .hand.dashed { stroke-dasharray: 5 3; }
+.clock .hand.pace { stroke: var(--paper); stroke-width: 2; stroke-dasharray: 0 5; opacity: 0.85; }
 .clock .hub { fill: var(--paper); }
 .overall h2 { padding-right: 8px; font: 600 0.78rem/1.3 var(--sans); text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); margin: 0 0 10px; }
 .overall p { margin: 0; }
 .overall .minutes { font: 500 1.4rem/1.15 var(--serif); margin: 0 0 8px; }
 .overall .num { display: block; font: 500 4rem/0.95 var(--serif); letter-spacing: -0.02em; }
 .overall .num .unit { font-size: 0.5em; letter-spacing: 0; margin-left: 0.04em; }
+.overall .pace-line { font: 0.9rem/1.3 var(--sans); color: var(--dim); margin: 0 0 6px; }
+.overall .pace-key { display: inline-block; vertical-align: middle; margin-right: 8px; width: 22px; height: 2px; background: radial-gradient(circle, var(--paper) 1px, transparent 1.2px) 0 50% / 5px 2px repeat-x; opacity: 0.85; }
 .overall .move { font: 600 0.95rem/1.3 var(--sans); color: var(--paper); margin: 0 0 4px; }
 .overall .status { font-size: 1.4rem; color: var(--c); }
 .overall .wink a { color: var(--dim); }
@@ -113,10 +115,10 @@ a:hover { color: var(--accent); }
   .overall { grid-template-columns: 1fr; padding-right: 24px; }
   .overall-clock { width: min(56vw, 200px); }
 }
-:is(.card, .overall, .pace-tip .status)[data-status="accelerating"] { --status: var(--accel); }
-:is(.card, .overall, .pace-tip .status)[data-status="slowing"] { --status: var(--stable); }
-:is(.card, .overall, .pace-tip .status)[data-status="unclear"] { --status: var(--unclear); }
-:is(.card, .overall, .pace-tip .status)[data-status="no_change"] { --status: var(--unclear); }
+:is(.card, .overall)[data-status="accelerating"] { --status: var(--accel); }
+:is(.card, .overall)[data-status="slowing"] { --status: var(--stable); }
+:is(.card, .overall)[data-status="unclear"] { --status: var(--unclear); }
+:is(.card, .overall)[data-status="no_change"] { --status: var(--unclear); }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .card h3 { font: 600 1.3rem/1.2 var(--serif); margin: 0; }
 .period { font: 0.8rem/1 var(--mono); color: var(--muted); white-space: nowrap; }
@@ -144,32 +146,6 @@ a:hover { color: var(--accent); }
 .mark.none { border-style: dotted; color: var(--muted); }
 .strip-box { width: fit-content; max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .strip-axis { display: flex; justify-content: space-between; gap: 12px; font: 0.8rem/1 var(--mono); color: var(--muted); }
-.pace { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-.pace-note { color: var(--muted); max-width: 70ch; margin: 0 0 14px; }
-.pace-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font: 0.85rem var(--sans); color: var(--muted); margin-bottom: 6px; }
-.pace-legend > span { display: inline-flex; align-items: center; gap: 8px; }
-.pace-swatch { display: block; overflow: visible; }
-.pace-plot { position: relative; }
-.pace-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-.pace-svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
-.pace-grid { stroke: var(--rule); stroke-width: 1; }
-.pace-midnight { stroke: var(--accel); stroke-width: 1.5; }
-.pace-tick { stroke: var(--rule); }
-.pace-axis { font: 12px var(--sans); fill: var(--muted); font-variant-numeric: tabular-nums; }
-.pace-axis-midnight { fill: var(--accel); font-weight: 600; }
-.pace-line-clock { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.pace-line-pace { fill: none; stroke: var(--accel); stroke-width: 1.25; stroke-dasharray: 0 4; opacity: 0.8; stroke-linecap: round; }
-.pace-now { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
-.pace-now-pace { fill: var(--bg); stroke: var(--accel); stroke-width: 2; }
-.pace-label { font: 600 12px var(--sans); fill: var(--ink); font-variant-numeric: tabular-nums; }
-.pace-label-pace { fill: var(--muted); }
-.pace-guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
-.pace-hover { fill: var(--ink); stroke: var(--bg); stroke-width: 2; pointer-events: none; }
-.pace-hover-pace { fill: var(--accel); }
-.pace-tip { position: absolute; top: 0; transform: translateX(-50%); display: grid; gap: 2px; min-width: 11rem; padding: 8px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); font: 0.82rem/1.35 var(--sans); color: var(--ink); pointer-events: none; font-variant-numeric: tabular-nums; }
-.pace-tip[hidden] { display: none; }
-.pace-tip-muted { color: var(--muted); }
-.pace-tip .status { font-size: 0.82rem; }
 .trend { display: block; width: 100%; max-width: 420px; height: auto; overflow: visible; }
 .trend-grid { stroke: var(--rule); stroke-width: 1; }
 .trend-level { font: 600 10px var(--sans); fill: var(--muted); }

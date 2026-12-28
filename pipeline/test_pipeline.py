@@ -417,7 +417,7 @@ class Overall(unittest.TestCase):
         self.assertEqual([clock_text(x) for x in (396, 900, 14, 0)], ["6m 36s", "15m", "14s", "0s"])
 
     def test_site_pace_matches_pipeline(self):
-        """The pace chart in site/app.js repeats the clock constants; keep them in step with overall.py."""
+        """The dotted pace hand in site/app.js repeats the clock constants; keep them in step with overall.py."""
         import re
         from overall import MARGIN, START_SECONDS, STEP_SECONDS
         from pathlib import Path
