@@ -139,11 +139,22 @@ function shareButton(text, fallback) {
 }
 
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
-// "10:30" from 630 seconds; "14 seconds", "1 minute 10 seconds" for a move.
-const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+// Time to midnight as minutes and seconds: [[6, "m"], [36, "s"]] from 396; never "6:36", which reads as a
+// time of day. Matches clock_text in pipeline/overall.py.
+function clockParts(sec) {
+  const parts = [[Math.floor(sec / 60), "m"], [sec % 60, "s"]].filter(([n]) => n);
+  return parts.length ? parts : [[0, "s"]];
+}
+// The big number: "6m 36s" with the units set smaller.
+function clockNum(sec) {
+  const span = el("span", { class: "num" });
+  clockParts(sec).forEach(([n, u], i) => span.append(i ? " " : "", String(n), el("span", { class: "unit", text: u })));
+  return span;
+}
+// "14 seconds", "1 minute 10 seconds": for a move and for screen readers.
 function moveText(sec) {
   const m = Math.floor(sec / 60), s = sec % 60;
-  return [m && `${m} minute${m > 1 ? "s" : ""}`, s && `${s} seconds`].filter(Boolean).join(" ");
+  return [m && `${m} minute${m > 1 ? "s" : ""}`, s && `${s} second${s > 1 ? "s" : ""}`].filter(Boolean).join(" ") || "0 seconds";
 }
 
 function renderOverall(overall, share) {
@@ -160,8 +171,11 @@ function renderOverall(overall, share) {
     label = `Overall: ${STATUS[status].label}.`;
     // Data without the clock fields (an older signals.json) still shows the month's direction.
     if (seconds !== null) {
-      label = `Overall: ${clockText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
-      body.append(el("p", { class: "minutes" }, el("span", { class: "num", text: clockText(seconds) }), " to midnight"));
+      label = `Overall: ${moveText(seconds)} to midnight. This month: ${STATUS[status].label}.`;
+      // Screen readers get "6 minutes 36 seconds", not "6 m 36 s".
+      const num = clockNum(seconds);
+      num.setAttribute("aria-hidden", "true");
+      body.append(el("p", { class: "minutes" }, num, el("span", { class: "visually-hidden", text: moveText(seconds) }), " to midnight"));
       const change = Number(overall.change_seconds) || 0;
       body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
     }
