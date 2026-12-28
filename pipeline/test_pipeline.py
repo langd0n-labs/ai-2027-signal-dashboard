@@ -1045,7 +1045,7 @@ class SitePages(unittest.TestCase):
         def block_raw(html):
             return re.search(r'<header class="site-header">.*?</header>', html, re.S).group(0)
         NAV = ("index.html", "about.html", "signals.html", "method.html")
-        pages = sorted(site.glob("*.html"))
+        pages = sorted(p for p in site.glob("*.html") if p.name != "card.html")  # card.html is the clock image, not a page
         self.assertGreaterEqual(len(pages), 5)
         first = pages[0].read_text()
         for page in pages:
@@ -1077,6 +1077,10 @@ class Feed(unittest.TestCase):
             doc = {"signals": [{"id": "policy", "name": "Policy"}], "entries": entries, "overall_by_period": overall_by_period(entries, ids)}
             self.assertIn("A month.", build_feed(doc, d))
             self.assertNotIn("A month.", build_feed(doc, d / "none"))
+            # A clock picture in the clock directory puts an <img> in that month's item.
+            self.assertNotIn("&lt;img", build_feed(doc, d, d))
+            (d / "clock-2026-11.png").write_bytes(b"png")
+            self.assertIn("data/clock/clock-2026-11.png", build_feed(doc, d, d))
 
     def test_item_html_escapes_and_handles_gaps(self):
         from feed import item_html
@@ -1092,6 +1096,9 @@ class Feed(unittest.TestCase):
         self.assertNotIn("Overall:", with_brief)
         full = item_html("2026-11", {"status": "unclear", "justification": "x", "seconds": 396, "change_seconds": -14}, entries, signals)
         self.assertTrue(full.startswith("<p>6m 36s to midnight. AI 2027 pace: 5m 40s.<br>14 seconds closer this month.</p>"))
+        pictured = item_html("2026-11", {"status": "unclear", "justification": "x", "seconds": 396}, entries, signals, image=True)
+        self.assertTrue(pictured.startswith('<p><img src="https://ai-signals.langd0n.com/data/clock/clock-2026-11.png" '
+                                            'alt="The clock for November 2026: 6m 36s to midnight" width="1200" height="630"></p>'))
 
     def test_feed_is_valid_and_matches_the_data(self):
         import json

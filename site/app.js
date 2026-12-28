@@ -120,15 +120,25 @@ function statusLine(status, text = null) {
 
 // Share icon: copies `share` from signals.json, a plain-text summary built by the pipeline.
 // `fallback` is where the text appears for manual copying when the clipboard is unavailable.
-function shareButton(text, fallback) {
+// On a phone it opens the share sheet, with the month's clock picture (`image`, a URL) when there is one.
+// The picture is fetched ahead of time: share() must run straight from the tap.
+function shareButton(text, fallback, image = null) {
+  const phone = matchMedia("(pointer: coarse)").matches;
+  let file = null;
+  if (image && phone && navigator.canShare) {
+    fetch(image).then((r) => (r.ok ? r.blob() : null)).then((blob) => {
+      const f = blob && new File([blob], image.split("/").pop(), { type: "image/png" });
+      if (f && navigator.canShare({ files: [f] })) file = f;
+    }).catch(() => {});
+  }
   const status = el("span", { class: "share-status", role: "status" });
   const icon = svg("svg", { viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" });
   for (const d of ["M12 3v12", "M7 8l5-5 5 5", "M5 12v8h14v-8"]) icon.append(svg("path", { d }));
   const button = el("button", { type: "button", class: "share-button", "aria-label": "Share this month", title: "Share this month" }, icon);
   button.addEventListener("click", async () => {
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ text });
+      if (navigator.share && phone) {
+        await navigator.share(file ? { text, files: [file] } : { text });
         return;
       }
       await navigator.clipboard.writeText(text);
@@ -203,7 +213,30 @@ function renderOverall(overall, share) {
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
   box.append(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label, pace)), body);
-  if (status && typeof share === "string" && share) head.append(shareButton(share, body));
+  if (status && typeof share === "string" && share) head.append(shareButton(share, body, month && seconds !== null ? `data/clock/clock-${overall.period}.png` : null));
+}
+
+// The clock image (card.html): the dial, the time to midnight, the AI 2027 pace and the month, with no
+// controls or links. pipeline/clock_image.mjs photographs it once data-ready is set on <body>.
+function renderClockCard(overall) {
+  const box = document.getElementById("clock-card");
+  const status = overall ? knownStatus(overall.status) : null;
+  const seconds = Number.isInteger(overall?.seconds) && overall.seconds >= 0 ? overall.seconds : null;
+  if (!status || seconds === null || !PERIOD_RE.test(overall?.period ?? "")) throw new Error("no clock reading");
+  const pace = overall.period >= CLOCK_START_PERIOD ? paceAt(monthIndex(overall.period)) : null;
+  box.dataset.status = status;
+  const text = el("div", { class: "overall-text" },
+    el("p", { class: "card-site", text: "AI Singularity Signals" }),
+    el("p", { class: "card-month", text: formatPeriod(overall.period) }),
+    el("p", { class: "minutes" }, clockNum(seconds), " to midnight"));
+  if (pace !== null) {
+    const gap = seconds - pace;
+    text.append(el("p", { class: "pace-line", text: gap > 0 ? `${clockText(gap)} behind the AI 2027 pace` : gap < 0 ? `${clockText(-gap)} ahead of the AI 2027 pace` : "On the AI 2027 pace" }));
+  }
+  text.append(el("p", { class: "card-url", text: "ai-signals.langd0n.com" }));
+  const label = `${moveText(seconds)} to midnight, ${formatPeriod(overall.period)}`;
+  box.replaceChildren(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label, pace)), text);
+  document.body.dataset.ready = "1";
 }
 
 // History as a line: up for accelerating, middle for unclear, down for slowing, one point a month.
@@ -447,15 +480,17 @@ async function loadWeekly() {
 
 async function main() {
   const page = document.body.dataset.page;
-  if (page !== "dashboard" && page !== "signals") return;
+  if (page !== "dashboard" && page !== "signals" && page !== "card") return;
   if (page === "dashboard") loadWeekly();
   try {
     const res = await fetch("data/signals.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (page === "dashboard") renderDashboard(data);
+    else if (page === "card") renderClockCard(data.overall ?? null);
     else renderDefinitions(data);
   } catch (err) {
+    if (page === "card") { document.body.dataset.ready = "error"; return; }
     document.getElementById("legend")?.remove();  // it explains history lines that are not shown
     const target = document.getElementById(page === "dashboard" ? "signals" : "definitions");
     target.replaceWith(el("p", { class: "error", role: "alert", text: `The signal data could not be loaded (${err.message}). Try again later.` }));

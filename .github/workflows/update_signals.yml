@@ -125,6 +125,17 @@ jobs:
           [ -n "$TO" ] && args+=(--period "$TO")
           python pipeline/briefs.py "${args[@]}" || echo "::warning::Briefs failed; the data update continues without them."
 
+      # The clock picture for the newest month (pipeline/clock_image.js), then the feed again so its entry shows it.
+      # Optional, like the briefs: a failure is a warning and the readings still publish.
+      - name: Clock image
+        run: |
+          if npm install --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium \
+             && node pipeline/clock_image.js; then
+            python pipeline/feed.py
+          else
+            echo "::warning::The clock image failed; the data update continues without it."
+          fi
+
       - name: Check the data
         run: python pipeline/check_data.py
 

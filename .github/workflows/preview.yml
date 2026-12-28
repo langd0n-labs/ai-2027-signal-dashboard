@@ -5,7 +5,7 @@ name: Preview site
 on:
   pull_request:
     types: [opened, reopened, synchronize, closed]
-    paths: ["site/**", "data/signals.json", "data/feed.xml", "data/briefs/**", "data/weekly.json", ".github/workflows/preview.yml"]
+    paths: ["site/**", "data/signals.json", "data/feed.xml", "data/briefs/**", "data/clock/**", "data/weekly.json", ".github/workflows/preview.yml"]
 
 permissions:
   contents: write # push to gh-pages
@@ -30,6 +30,8 @@ jobs:
           rm _site/data && mkdir _site/data && cp data/signals.json _site/data/
           cp data/feed.xml _site/feed.xml
           if [ -d data/briefs ]; then cp -R data/briefs _site/data/; fi
+          # The clock pictures (pipeline/clock_image.js); the newest is also /clock.png, the link-preview image.
+          if [ -d data/clock ]; then cp -R data/clock _site/data/ && cp "$(ls data/clock/clock-*.png | sort | tail -1)" _site/clock.png; fi
           if [ -f data/weekly.json ]; then cp data/weekly.json _site/data/; fi # absent until the first weekly update
           # Stamp the commit into every local CSS and JS link, so a deploy never pairs new HTML with a cached old file.
           sed -i -E "s/(href|src)=\"([a-z-]+\.(css|js))\"/\1=\"\2?v=${GITHUB_SHA::12}\"/" _site/*.html
