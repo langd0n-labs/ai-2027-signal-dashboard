@@ -65,7 +65,9 @@ function nextMonth(p) {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
+// "stabilizing" is the old name for "slowing" (renamed 2026-12); a cached older signals.json can still carry it.
 function knownStatus(s) {
+  if (s === "stabilizing") s = "slowing";
   return Object.hasOwn(STATUS, s) ? s : null;
 }
 
@@ -383,7 +385,7 @@ function renderDefinitions(data) {
     dl.append(el("dt", { text: String(s.name ?? s.id) }));
     dl.append(el("dd", {},
       el("p", {}, el("span", { class: "tag a", text: "▲ Accelerating: " }), String(s.accelerating ?? "")),
-      el("p", {}, el("span", { class: "tag s", text: "▼ Slowing: " }), String(s.slowing ?? ""))));
+      el("p", {}, el("span", { class: "tag s", text: "▼ Slowing: " }), String(s.slowing ?? s.stabilizing ?? ""))));
   }
 }
 

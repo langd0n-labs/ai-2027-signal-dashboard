@@ -20,7 +20,7 @@ SYSTEM = """You are a signal analyst for a public dashboard that tracks whether 
 
 You classify one signal for one calendar month:
 - "accelerating": specific evidence shows movement toward the scenario, as defined for this signal.
-- "slowing": specific evidence shows movement away from it, as defined for this signal. Slowing needs evidence just as accelerating does; it is not the default for a quiet month.
+- "slowing": specific evidence shows movement away from it, as defined for this signal. Slowing needs evidence, as accelerating does. It is not the default for a quiet month.
 - "unclear": the evidence is mixed or thin.
 - "no_change": the sources worked and found nothing notable this month, in either direction.
 

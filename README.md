@@ -32,6 +32,7 @@ Each signal is assigned a classification:
 - 📈 Accelerating
 - 📉 Slowing
 - ❓ Unclear
+- ➖ No change (the sources worked and found nothing notable)
 
 ---
 
@@ -58,7 +59,7 @@ A GitHub Action (or cron job) runs on a schedule (weekly or monthly) to:
 1. Collect news and data for each domain:
    * e.g., Layoffs.fyi, BLS, WEF, arXiv, Reddit, OpenAI blog
 2. Pass the summaries to a GenAI model (ChatGPT or Claude)
-3. Classify each signal’s trajectory (accelerating, slowing, unclear)
+3. Classify each signal’s trajectory (accelerating, slowing, unclear, no change)
 4. Save the result to `data/signals.json` for frontend consumption
 
 ---
@@ -82,7 +83,7 @@ You are given real-world news summaries across 5 domains:
 - Economics
 
 For each domain:
-1. Classify the trend: 📈 Accelerating, 📉 Slowing, or ❓ Unclear
+1. Classify the trend: 📈 Accelerating, 📉 Slowing, ❓ Unclear, or ➖ No change (nothing notable in either direction)
 2. Justify in 1–2 sentences
 3. Assign a confidence score (1–5)
 

@@ -42,7 +42,7 @@ The pipeline writes this file and the site reads it. Change the format only in a
 | `share` | Plain-text summary of the newest month: a title line, the clock (`🕛 10:30 to midnight`), the overall and each signal with a symbol (🟥▲ accelerating, 🟩▼ slowing, ⬜● unclear, ⬜= no change, ⬜– no reading), and the site link. Built by `pipeline/share.py` from the readings only (no model text); the site's Share button copies it. `null` when `overall` is `null`, which includes a newest month without readings from all signals. `check_data.py` rebuilds it and fails on a mismatch. |
 | `signals` | The signals and their definitions, copied from `pipeline/config.toml` on every run. |
 | `entries[].period` | The month classified, `YYYY-MM`. A signal can have no entry for a month: the site shows "no reading". |
-| `entries[].status` | `accelerating` or `slowing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. |
+| `entries[].status` | `accelerating` or `slowing` (specific evidence in that direction), `unclear` (mixed or thin evidence), or `no_change` (the sources worked and found nothing notable). A month with no entry is "no reading": every source failed. Before December 2026, `slowing` was named `stabilizing`; the site still reads the old name. |
 | `entries[].confidence` | 1 (a guess) to 5 (strong, consistent evidence). |
 | `entries[].sources` | Links to the evidence the model saw, chosen by the pipeline, not by the model. |
 | `entries[].provider`, `model` | Which LLM classified the entry. `model` is the model that served the request. |
