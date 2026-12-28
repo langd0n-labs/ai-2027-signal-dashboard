@@ -2,8 +2,8 @@
 // links are restricted to http(s). The data is LLM- and third-party-derived.
 
 // Minutes to midnight shown on the clock for each status. The only place this mapping lives.
-// no_change has no entry: a quiet month is not a direction. Its clock is faded and carries the hands of
-// the signal's last directional reading, or shows no hands if there is none.
+// no_change has no entry: a quiet month is not a direction. The card says "No change since" the
+// signal's last directional reading, and its history line stays at that reading's level.
 const MINUTES_TO_MIDNIGHT = { accelerating: 2, unclear: 7, slowing: 15 };
 
 const STATUS = {
@@ -356,8 +356,9 @@ function renderDashboard(data) {
   const tally = new Map();
   for (const e of entries) if (e.period === periods[periods.length - 1] && e.model) tally.set(e.model, (tally.get(e.model) ?? 0) + 1);
   const pageModel = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const legend = document.getElementById("legend");
   document.getElementById("signals").replaceChildren(...(data.signals ?? []).map((s) =>
-    renderCard(s, entries.filter((e) => e.signal === s.id), periods, pageModel)));
+    renderCard(s, entries.filter((e) => e.signal === s.id), periods, pageModel)), ...(legend ? [legend] : []));
 
   // The month assessed comes from the entries, not from `updated`, which is when the file was generated:
   // September readings generated in October must not read as October. Newest period wins, so a backfill
@@ -455,6 +456,7 @@ async function main() {
     if (page === "dashboard") renderDashboard(data);
     else renderDefinitions(data);
   } catch (err) {
+    document.getElementById("legend")?.remove();  // it explains history lines that are not shown
     const target = document.getElementById(page === "dashboard" ? "signals" : "definitions");
     target.replaceWith(el("p", { class: "error", role: "alert", text: `The signal data could not be loaded (${err.message}). Try again later.` }));
   }
