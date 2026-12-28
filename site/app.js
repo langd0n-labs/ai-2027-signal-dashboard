@@ -103,12 +103,8 @@ function quarterClock(seconds, status, label, pace = null) {
   if (min !== null) {
     const hand = (len, deg, cls) => { const [x2, y2] = at(len, deg); return svg("line", { class: cls, x1: cx, y1: cy, x2, y2 }); };
     // No hour hand: it carried no information and drew the eye away from the minute hand.
-    if (Number.isFinite(pace)) {
-      const deg = -(Math.min(pace, 18 * 60) / 60) * 6;
-      s.append(hand(R - 16, deg, "hand pace"));
-      const [tx, ty] = at(R - 12, deg);
-      s.append(svg("circle", { class: "pace-tip", cx: tx, cy: ty, r: 3.2 }));
-    }
+    // The pace hand is a quiet contrast, not the reading: dotted, no tip, under the clock's own hand.
+    if (Number.isFinite(pace)) s.append(hand(R - 14, -(Math.min(pace, 18 * 60) / 60) * 6, "hand pace"));
     s.append(hand(R - 14, -min * 6, "hand minute"));
   }
   s.append(svg("circle", { class: "hub", cx, cy, r: 4.5 }));
