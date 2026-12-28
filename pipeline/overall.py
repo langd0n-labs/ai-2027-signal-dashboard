@@ -57,8 +57,10 @@ def overall_by_period(entries, signal_ids):
 
 
 def clock_text(seconds):
-    """900 -> "15:00": minutes and seconds to midnight."""
-    return f"{seconds // 60}:{seconds % 60:02d}"
+    """Minutes and seconds to midnight: 396 -> "6m 36s", 900 -> "15m", 14 -> "14s", 0 -> "0s".
+    Not "6:36", which reads as a time of day."""
+    m, s = divmod(seconds, 60)
+    return " ".join(part for part in (m and f"{m}m", s and f"{s}s") if part) or "0s"
 
 
 def newest(history):
