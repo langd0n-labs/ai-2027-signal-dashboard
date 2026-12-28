@@ -61,7 +61,6 @@ id = "opinion"
 name = "Public opinion"
 accelerating = "Public concern about AI grows: polls show more worry or disapproval, AI gains weight as a political issue, or protests and organized opposition grow. Rising news coverage or a more negative tone supports this but is weaker evidence, because coverage also spikes around product launches."
 slowing = "Public concern about AI falls. Polls show less worry or disapproval than before, or AI loses weight as a political issue. Steady concern alone is not evidence of slowing."
-gdelt = "\"artificial intelligence\" sourcelang:english"
 wikipedia = ["Artificial_intelligence", "AI_safety", "Technological_unemployment", "Existential_risk_from_artificial_intelligence"]
 hn_queries = ["AI backlash", "AI poll", "AI protest"]
 
@@ -77,3 +76,30 @@ fred = [
   { id = "CES0500000003", name = "Average hourly earnings, private (dollars)" },
 ]
 hn_queries = ["AI investment", "AI data center", "AI productivity"]
+
+# Broad sources (pipeline/broad_sources.py): fetched once per period and given to every signal.
+# Only items whose title is about AI are kept.
+# A source without "from" accepts past dates, so it counts for every month, backfills included.
+# A source with "from" keeps only recent items: each run stores its items in the source cache, and it counts
+# from that month, the first full month after it was added. List each source's join month on site/method.html.
+# When a source that accepts past dates is added, classify the history again (OPS.md).
+[[broad]]
+id = "govuk"
+
+[[broad]]
+id = "pew"
+
+[[broad]]
+id = "worldbank"
+
+[[broad]]
+id = "fed"
+from = "2027-01"
+
+[[broad]]
+id = "ecb"
+from = "2027-01"
+
+[[broad]]
+id = "eu_digital"
+from = "2027-01"

@@ -52,8 +52,8 @@ If some signals fail or have no source data, the job publishes the remaining res
 **Update weekly developments** (`.github/workflows/update_weekly.yml`) runs every Monday for the ISO week (Monday to Sunday, UTC) that just ended. It can also be run by hand for one week. It publishes `data/weekly.json` through the same App, environment, secrets, data PR and auto-merge path as **Update signals**, and never writes `data/signals.json`. Exit codes match `run.py`: 3 when some signals had no data or failed (published, shown on the site, job ends red), 4 when nothing could be summarized (nothing published).
 
 - **Model:** the same `[llm]` settings and `SIGNALS_LLM_*` overrides as the monthly run.
-- **Call volume:** one LLM call per signal per week, so 5 calls a week (about 22 a month, next to the 5 monthly calls). Each prompt is roughly 1,000 input tokens (fewer sources than the monthly prompt, which is 2,000 to 3,000 characters), and each answer is capped by `max_tokens` (4,000, including thinking). Expect well under 30,000 tokens a week in total.
-- **Source requests:** about 21 a week: Federal Register 2, arXiv 2, GDELT 2, Hacker News 15. The run takes a few minutes.
+- **Call volume:** one LLM call per signal per week, so 5 calls a week (about 22 a month, next to the 5 monthly calls). Each prompt is roughly 1,500 to 2,500 input tokens: the signal's own sources plus up to 8 titles from each broad source, and each answer is capped by `max_tokens` (4,000, including thinking). Expect well under 30,000 tokens a week in total.
+- **Source requests:** about 27 a week: Federal Register 2, arXiv 2, Hacker News 15, and about 8 for the broad sources (GOV.UK 2, Pew 1 or 2, World Bank 1, three stored feeds). The run takes a few minutes.
 
 **data-check** (`.github/workflows/data-check.yml`) runs pipeline tests on every PR, including automated data PRs. It also runs `pipeline/check_data.py` when the PR changes `data/`. Invalid data blocks merge.
 
@@ -84,4 +84,23 @@ The workflow passes `secrets.ANTHROPIC_API_KEY` as `ANTHROPIC_API_KEY` and `secr
 
 ### The first backfill
 
-Run **Update signals** by hand with `from` set to six months before launch and `to` left empty. That is 30 LLM calls, and it takes about 10 to 30 minutes, mostly waiting on GDELT and arXiv rate limits.
+Run **Update signals** by hand with `from` set to six months before launch and `to` left empty. That is 30 LLM calls, and it takes about 10 to 30 minutes, mostly waiting on arXiv rate limits.
+
+### The source cache
+
+Both update workflows need the `SIGNALS_SOURCE_CACHE_KEY` secret in the `signals` environment: a long random passphrase, for example the output of `openssl rand -base64 48`. Keep a copy in a password manager; without it the stored feed items cannot be read. Changing it makes earlier copies unreadable. To change it: restore the newest copy with the old key as shown below, set the new key, and upload a copy encrypted with the new key as the newest asset (the same `tar` and `openssl enc` commands as the Save step).
+
+To use the cache on another machine, download the newest asset and decrypt it with the same key:
+
+```sh
+asset="$(gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | last')"
+gh release download source-cache --pattern "$asset"
+mkdir -p cache
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SIGNALS_SOURCE_CACHE_KEY -in "$asset" | tar -C cache -xJf -
+```
+
+If the newest copy is damaged, every run stops at "Restore the source cache". Delete that asset from the release (`gh release delete-asset source-cache <asset>`); the next run restores the copy before it.
+
+### Rerunning with the same evidence
+
+To classify months again after a definition changes, run `python pipeline/run.py --from YYYY-MM --to YYYY-MM --reuse-cache` with the source cache restored (see above). Add `--force` for more than 12 months. Each fetch is answered from the cache where it holds a response, so only the definitions change. When a broad source that accepts past dates is added, rerun without `--reuse-cache`, so the new source is fetched for every month.

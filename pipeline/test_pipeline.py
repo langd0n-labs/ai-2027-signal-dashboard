@@ -1,10 +1,15 @@
 """Run with: python pipeline/test_pipeline.py"""
 
+import os
+import tempfile
 import unittest
+
+# run.main() and weekly.main() start the source cache; keep it out of the repository during tests.
+os.environ["SIGNALS_CACHE_DIR"] = tempfile.mkdtemp()
 
 from check_data import problems, weekly_problems
 from classify_signals import build_prompt, validate
-from fetch_sources import _period_avg, allowed, bounds, collect, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, prev_period, safe, wikipedia
+from fetch_sources import allowed, bounds, collect, epoch_research_use, federal_register, lmarena, month_bounds, prev_month, prev_period, safe, wikipedia
 from run import last_complete_month, merge, month, months
 
 SIGNALS = [{"id": i, "name": i, "accelerating": "a", "slowing": "s"} for i in ("policy", "labor")]
@@ -57,13 +62,6 @@ class Validate(unittest.TestCase):
                     {"status": "unclear", "justification": " ", "confidence": 2}):
             with self.assertRaises(ValueError):
                 validate(bad)
-
-
-class Gdelt(unittest.TestCase):
-    def test_period_avg(self):
-        pts = [{"date": "20260401T000000Z", "value": 1.0}, {"date": "20260402T000000Z", "value": 3.0}, {"date": "20260301T000000Z", "value": 9}]
-        self.assertEqual(_period_avg(pts, "2026-04"), 2.0)
-        self.assertIsNone(_period_avg(pts, "2026-05"))
 
 
 class Sources(unittest.TestCase):
@@ -690,7 +688,7 @@ class ExitCodes(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         saved = run.DATA, run.EVIDENCE, run.collect, run.classify
         run.DATA, run.EVIDENCE, run.collect = tmp / "signals.json", tmp / "evidence", collect
-        run.classify = classify or (lambda llm, prompt: ({"status": "unclear", "justification": "Mixed.", "confidence": 2}, "m"))
+        run.classify = classify or (lambda llm, prompt, **kw: ({"status": "unclear", "justification": "Mixed.", "confidence": 2, "sources": []}, "m"))
         try:
             return run.main(["--period", "2026-04"])
         finally:
@@ -698,14 +696,14 @@ class ExitCodes(unittest.TestCase):
 
     def test_one_signal_without_data_is_partial(self):
         ok = {"source": "FRED", "status": "ok", "lines": ["x"], "links": []}
-        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
-        self.assertEqual(self.run_with(lambda s, p: [bad] if s["id"] == "opinion" else [ok]), 3)
+        bad = {"source": "Pew Research", "status": "failed", "lines": ["x"], "links": []}
+        self.assertEqual(self.run_with(lambda s, p, broad=(): [bad] if s["id"] == "opinion" else [ok]), 3)
 
     def test_all_good_is_zero_and_all_failed_is_four(self):
         ok = {"source": "FRED", "status": "ok", "lines": ["x"], "links": []}
-        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
-        self.assertEqual(self.run_with(lambda s, p: [ok]), 0)
-        self.assertEqual(self.run_with(lambda s, p: [bad]), 4)
+        bad = {"source": "Pew Research", "status": "failed", "lines": ["x"], "links": []}
+        self.assertEqual(self.run_with(lambda s, p, broad=(): [ok]), 0)
+        self.assertEqual(self.run_with(lambda s, p, broad=(): [bad]), 4)
 
 
 class EvidenceKept(unittest.TestCase):
@@ -717,13 +715,13 @@ class EvidenceKept(unittest.TestCase):
         import run
         tmp = Path(tempfile.mkdtemp())
         ok = {"source": "FRED", "status": "ok", "lines": ["new"], "links": []}
-        good = lambda llm, prompt: ({"status": "unclear", "justification": "Mixed.", "confidence": 2}, "m")  # noqa: E731
+        good = lambda llm, prompt, **kw: ({"status": "unclear", "justification": "Mixed.", "confidence": 2, "sources": []}, "m")  # noqa: E731
 
-        def boom(llm, prompt):
+        def boom(llm, prompt, **kw):
             raise RuntimeError("down")
 
         saved = run.DATA, run.EVIDENCE, run.collect, run.classify
-        run.DATA, run.EVIDENCE, run.collect = tmp / "signals.json", tmp / "evidence", lambda s, p: [ok]
+        run.DATA, run.EVIDENCE, run.collect = tmp / "signals.json", tmp / "evidence", lambda s, p, broad=(): [ok]
         try:
             run.EVIDENCE.mkdir()
             (run.EVIDENCE / "2026-04.json").write_text(json.dumps({"policy": "OLD", "labor": "OLD"}))
@@ -766,10 +764,6 @@ class Weeks(unittest.TestCase):
         signal = {"fred": [{"id": "UNRATE", "name": "u"}], "epoch_models": True}
         self.assertEqual(collect(signal, "2026-W43"), [])  # no FRED or Epoch request for a week
 
-    def test_period_avg_for_a_week(self):
-        pts = [{"date": "20261018T000000Z", "value": 9}, {"date": "20261019T000000Z", "value": 1.0}, {"date": "20261025T120000Z", "value": 3.0}]
-        self.assertEqual(_period_avg(pts, "2026-W43"), 2.0)
-
 
 def weekly_doc():
     return {"schema": 1, "window": {"week": "2026-W43", "start": "2026-10-19", "end": "2026-10-25"},
@@ -777,7 +771,7 @@ def weekly_doc():
             "published": "2026-10-26T14:00:00Z", "provider": "anthropic", "model": "m", "signals": [
                 {"id": "policy", "name": "Policy", "state": "developments", "failed_sources": [], "developments": [
                     {"summary": "A rule.", "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}]}]},
-                {"id": "labor", "name": "Labor", "state": "none", "failed_sources": ["GDELT"], "developments": []}]}
+                {"id": "labor", "name": "Labor", "state": "none", "failed_sources": ["Pew Research"], "developments": []}]}
 
 
 class Weekly(unittest.TestCase):
@@ -798,7 +792,7 @@ class Weekly(unittest.TestCase):
 
     def test_states_links_and_format(self):
         fr = {"source": "Federal Register", "status": "ok", "lines": ["x"], "links": [{"title": "Rule", "url": "https://www.federalregister.gov/d/1"}]}
-        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
+        bad = {"source": "Pew Research", "status": "failed", "lines": ["x"], "links": []}
         prompts = []
 
         def classify(llm, prompt, system, schema, check):
@@ -809,20 +803,20 @@ class Weekly(unittest.TestCase):
                 return check({"developments": [{"summary": "x", "sources": [2]}]}), "m"  # no link 2
             return check({"developments": []}), "m"
 
-        code, doc = self.run_with(lambda s, p: [bad] if s["id"] == "opinion" else [fr, bad], classify)
+        code, doc = self.run_with(lambda s, p, broad=(): [bad] if s["id"] == "opinion" else [fr, bad], classify)
         self.assertEqual(code, 3)
         states = {s["id"]: s["state"] for s in doc["signals"]}
         self.assertEqual(states, {"policy": "developments", "labor": "none", "technology": "failed", "opinion": "no_data", "economy": "none"})
         self.assertEqual(doc["signals"][0]["developments"], [{"summary": "A rule.", "sources": [fr["links"][0]]}])
-        self.assertEqual(doc["signals"][1]["failed_sources"], ["GDELT"])
+        self.assertEqual(doc["signals"][1]["failed_sources"], ["Pew Research"])
         self.assertEqual((doc["window"]["start"], doc["comparison"]["end"]), ("2026-10-19", "2026-10-18"))
         self.assertIn("Week: 2026-10-19 to 2026-10-25. The week before: 2026-10-12 to 2026-10-18.", prompts[0])
         self.assertIn("[1] Rule", prompts[0])
         self.assertEqual(weekly_problems(doc), [])
 
     def test_nothing_summarized_writes_nothing(self):
-        bad = {"source": "GDELT", "status": "failed", "lines": ["x"], "links": []}
-        self.assertEqual(self.run_with(lambda s, p: [bad], None), (4, None))
+        bad = {"source": "Pew Research", "status": "failed", "lines": ["x"], "links": []}
+        self.assertEqual(self.run_with(lambda s, p, broad=(): [bad], None), (4, None))
 
     def test_check_data_catches_bad_weekly(self):
         self.assertEqual(weekly_problems(weekly_doc()), [])
@@ -913,6 +907,233 @@ class Feed(unittest.TestCase):
         self.assertIn(newest, items[0].find("link").text)
         self.assertIn("Overall:", items[0].find("description").text)
         self.assertEqual((root / "feed.xml").read_text(), xml)
+
+RSS = """<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Speech on AI and jobs</title><link><![CDATA[http://www.federalreserve.gov/a.htm]]></link><pubDate><![CDATA[Fri, 18 Dec 2026 16:00:00 GMT]]></pubDate></item>
+<item><title>Interest rates</title><link>https://www.federalreserve.gov/b.htm</link><pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>"""
+ATOM = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>Generative AI rules</title><link href="https://digital-strategy.ec.europa.eu/x"/><updated>2026-12-02T09:00:00Z</updated></entry>
+</feed>"""
+
+
+def pew_page(items):
+    rows = "".join(f"<item><title>{t}</title><link>https://www.pewresearch.org/{i}</link><pubDate>{d}</pubDate></item>" for i, (t, d) in enumerate(items))
+    return f"<rss><channel>{rows}</channel></rss>"
+
+
+class SourceCache(unittest.TestCase):
+    def setUp(self):
+        import source_cache
+        self.cache = source_cache
+        self.dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        self.cache.stop()
+
+    def test_off_by_default_and_reuse_only_when_asked(self):
+        self.cache.stop()
+        self.cache.save("https://x/1", "body")  # no cache: nothing written, nothing read
+        self.assertIsNone(self.cache.load("https://x/1"))
+        self.cache.start(self.dir)
+        self.cache.save("https://x/1", "body")
+        self.assertIsNone(self.cache.load("https://x/1"))  # a normal run fetches fresh
+        self.cache.start(self.dir, reuse=True)
+        self.assertEqual(self.cache.load("https://x/1"), "body")
+        self.assertIsNone(self.cache.load("https://x/2"))
+
+    def test_get_answers_from_the_cache_on_reuse(self):
+        from unittest import mock
+
+        import fetch_sources
+        self.cache.start(self.dir)
+        with mock.patch("urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.read.return_value = b"fresh"
+            self.assertEqual(fetch_sources.get("https://example.org/a"), "fresh")
+        self.cache.start(self.dir, reuse=True)
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("no fetch on reuse")):
+            self.assertEqual(fetch_sources.get("https://example.org/a"), "fresh")
+
+    def test_items_are_kept_once_per_url_oldest_first(self):
+        self.cache.start(self.dir)
+        self.cache.add_items("f", [{"date": "2026-12-02", "title": "b", "url": "u2"}])
+        out = self.cache.add_items("f", [{"date": "2026-12-01", "title": "a", "url": "u1"}, {"date": "2026-12-02", "title": "b again", "url": "u2"}])
+        self.assertEqual([(i["url"], i["title"]) for i in out], [("u1", "a"), ("u2", "b")])
+
+
+class Broad(unittest.TestCase):
+    def setUp(self):
+        import broad_sources
+        self.b = broad_sources
+        self.b._collect_broad.cache_clear()
+        self.b.refresh_stored.cache_clear()
+        self.b._pew_page.cache_clear()
+
+    def test_ai_titles(self):
+        for title in ("AI and jobs", "Artificial intelligence act", "ChatGPT use", "Large language models in court", "Rules for A.I. firms", "OpenAI deal", "Deepfakes law"):
+            self.assertTrue(self.b.is_ai(title), title)
+        for title in ("Said Ai Weiwei", "Interest rates", "Paid leave"):
+            self.assertFalse(self.b.is_ai(title), title)
+
+    def test_rss_and_atom_items(self):
+        rss = self.b._rss_items(RSS)
+        self.assertEqual(rss[0], {"date": "2026-12-18", "title": "Speech on AI and jobs", "url": "https://www.federalreserve.gov/a.htm"})
+        self.assertEqual(self.b._rss_items(ATOM)[0]["url"], "https://digital-strategy.ec.europa.eu/x")
+
+    def test_pew_pages_back_to_the_period_and_keeps_ai_titles(self):
+        from unittest import mock
+        pages = {1: pew_page([("AI views", "Tue, 06 May 2025 10:00:00 GMT")]),
+                 2: pew_page([("AI in April", "Thu, 03 Apr 2025 10:00:00 GMT"), ("Religion", "Wed, 02 Apr 2025 10:00:00 GMT")]),
+                 3: pew_page([("Older", "Mon, 31 Mar 2025 10:00:00 GMT")])}
+        asked = []
+
+        def fake_get(url, **kw):
+            n = int(url.rsplit("=", 1)[1]); asked.append(n)
+            return pages[n]
+        with mock.patch("broad_sources.get", fake_get):
+            out = self.b.pew("2025-04")
+        self.assertEqual(asked, [1, 2, 3])
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual([l["title"] for l in out["links"]], ["Pew Research: AI in April"])
+
+    def test_govuk_skips_people_and_non_ai_titles_and_reports_counts(self):
+        import json
+        from unittest import mock
+
+        def fake_get(url, **kw):
+            if "count=0" in url:
+                return json.dumps({"total": 40, "results": []})
+            return json.dumps({"total": 54, "results": [
+                {"title": "AI assurance plan", "link": "/government/publications/ai", "public_timestamp": "2025-04-28T10:00:00Z", "format": "publication"},
+                {"title": "Dr Someone AI", "link": "/government/people/x", "public_timestamp": "2025-04-02T10:00:00Z", "format": "person"},
+                {"title": "Bus timetables", "link": "/government/news/bus", "public_timestamp": "2025-04-03T10:00:00Z", "format": "news_article"}]})
+        with mock.patch("broad_sources.get", fake_get):
+            out = self.b.govuk("2025-04")
+        self.assertEqual([l["url"] for l in out["links"]], ["https://www.gov.uk/government/publications/ai"])
+        self.assertIn("54 pages this month, 40 the month before", " ".join(out["lines"]))
+
+    def test_stored_feed_counts_from_its_month_and_reads_the_store(self):
+        import source_cache
+        from unittest import mock
+        source_cache.start(tempfile.mkdtemp())
+        try:
+            source_cache.add_items("fed", [{"date": "2026-11-12", "title": "AI and inequality", "url": "https://www.federalreserve.gov/old.htm"}])
+            config = [{"id": "fed", "from": "2026-11"}]
+            with mock.patch("broad_sources.get", lambda url, **kw: RSS):
+                nov = self.b.collect_broad("2026-11", config)
+                dec = self.b.collect_broad("2026-12", config)
+                self.assertEqual(self.b.collect_broad("2026-10", config), [])  # before "from": not counted
+                self.assertEqual(self.b.collect_broad("2026-W45", config)[0]["source"], "Federal Reserve")  # a week in November counts
+        finally:
+            source_cache.stop()
+        self.assertEqual([l["url"] for l in nov[0]["links"]], ["https://www.federalreserve.gov/old.htm"])  # only the store has it now
+        self.assertEqual([l["url"] for l in dec[0]["links"]], ["https://www.federalreserve.gov/a.htm"])  # the non-AI item is not kept
+        self.assertTrue(nov[0]["broad"])
+
+    def test_stored_items_count_when_the_feed_cannot_be_fetched(self):
+        import source_cache
+        from unittest import mock
+        source_cache.start(tempfile.mkdtemp())
+
+        def down(url, **kw):
+            raise TimeoutError
+        try:
+            source_cache.add_items("fed", [{"date": "2026-11-12", "title": "AI and inequality", "url": "https://www.federalreserve.gov/old.htm"}])
+            with mock.patch("broad_sources.get", down):
+                nov = self.b.stored_feed("fed", "2026-11")
+                self.b.refresh_stored.cache_clear()
+                with self.assertRaises(RuntimeError):
+                    self.b.stored_feed("fed", "2026-12")  # nothing stored for December and no fetch: the source failed
+        finally:
+            source_cache.stop()
+        self.assertEqual(nov["status"], "ok")
+
+    def test_pew_page_past_the_end_and_repeated_items(self):
+        import urllib.error
+        from unittest import mock
+        page = pew_page([("AI in April", "Thu, 03 Apr 2025 10:00:00 GMT")])
+
+        def fake_get(url, **kw):
+            n = int(url.rsplit("=", 1)[1])
+            if n == 3:
+                raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+            return page  # the same item on pages 1 and 2
+        with mock.patch("broad_sources.get", fake_get):
+            with self.assertRaises(RuntimeError):  # the feed ended before April 2025 was reached
+                self.b.pew("2025-04")
+        page2 = pew_page([("AI in April", "Thu, 03 Apr 2025 10:00:00 GMT"), ("Older", "Mon, 31 Mar 2025 10:00:00 GMT")])
+        with mock.patch("broad_sources.get", lambda url, **kw: page2):
+            self.b._pew_page.cache_clear()
+            out = self.b.pew("2025-04")
+        self.assertEqual(len(out["links"]), 1)  # the item repeated on pages 1 and 2 is listed once
+
+    def test_fetched_once_per_period_and_shared_by_every_signal(self):
+        from unittest import mock
+        calls = []
+
+        def fake_get(url, **kw):
+            calls.append(url)
+            return RSS
+        with mock.patch("broad_sources.get", fake_get):
+            a = collect({}, "2026-12", [{"id": "fed", "from": "2026-01"}])
+            b = collect({}, "2026-12", [{"id": "fed", "from": "2026-01"}])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(a, b)
+        a[0]["links"].append("x")  # each signal gets its own copy
+        self.assertNotEqual(a, b)
+
+    def test_prompt_puts_broad_sources_under_their_heading(self):
+        own = {"source": "FRED", "status": "ok", "lines": ["own line"], "links": []}
+        broad = {"source": "GOV.UK", "status": "ok", "lines": ["broad line"], "links": [], "broad": True}
+        text = build_prompt(SIGNALS[0], "2026-11", [broad, own], [{"title": "T", "url": "u"}])
+        self.assertLess(text.index("own line"), text.index("Broad sources"))
+        self.assertLess(text.index("Broad sources"), text.index("broad line"))
+        self.assertIn("[1] T", text)
+
+
+class Citations(unittest.TestCase):
+    def test_checker_swaps_numbers_for_links(self):
+        from classify_signals import checker
+        links = [{"title": str(i), "url": f"https://www.gov.uk/{i}"} for i in range(1, 9)]
+        good = {"status": "unclear", "justification": "Mixed.", "confidence": 2}
+        out = checker(links)({**good, "sources": [2, 2, 1, 3, 4, 5, 6, 7]})
+        self.assertEqual([l["title"] for l in out["sources"]], ["2", "1", "3", "4", "5", "6"])  # deduplicated, at most 6
+        self.assertEqual(checker(links)({**good, "sources": []})["sources"], [])
+        self.assertEqual([l["title"] for l in checker(links)({**good, "sources": [9, 0, "1", 3]})["sources"]], ["3"])  # bad numbers dropped
+        with self.assertRaises(ValueError):
+            checker(links)({**good, "sources": None})
+
+    def run_main(self, evidence, cited):
+        import json
+        from pathlib import Path
+
+        import run
+        tmp = Path(tempfile.mkdtemp())
+        saved = run.DATA, run.EVIDENCE, run.collect, run.classify
+
+        def classify(llm, prompt, check):
+            return check({"status": "unclear", "justification": "Mixed.", "confidence": 2, "sources": cited}), "m"
+        run.DATA, run.EVIDENCE, run.collect, run.classify = tmp / "signals.json", tmp / "evidence", lambda s, p, broad=(): evidence, classify
+        try:
+            code = run.main(["--period", "2026-04"])
+            doc = json.loads(run.DATA.read_text()) if run.DATA.exists() else None
+            return code, doc
+        finally:
+            run.DATA, run.EVIDENCE, run.collect, run.classify = saved
+
+    def test_entries_keep_the_cited_links_or_the_own_sources_first_links(self):
+        own = {"source": "FRED", "status": "ok", "lines": ["x"], "links": [{"title": "FRED", "url": "https://fred.stlouisfed.org/series/UNRATE"}]}
+        broad = {"source": "GOV.UK", "status": "ok", "lines": ["y"], "broad": True, "links": [{"title": "GOV.UK: AI", "url": "https://www.gov.uk/ai"}]}
+        _, doc = self.run_main([own, broad], [2])
+        self.assertEqual(doc["entries"][0]["sources"], [broad["links"][0]])
+        _, doc = self.run_main([own, broad], [])
+        self.assertEqual(doc["entries"][0]["sources"], [own["links"][0]])  # nothing cited: own sources only, never the broad pool
+
+    def test_broad_sources_alone_are_no_reading(self):
+        bad = {"source": "FRED", "status": "failed", "lines": ["x"], "links": []}
+        broad = {"source": "GOV.UK", "status": "ok", "lines": ["y"], "broad": True, "links": []}
+        self.assertEqual(self.run_main([bad, broad], [])[0], 4)
+
 
 if __name__ == "__main__":
     unittest.main()

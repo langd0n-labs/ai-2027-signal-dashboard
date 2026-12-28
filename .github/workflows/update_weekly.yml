@@ -46,6 +46,32 @@ jobs:
           python-version: "3.13"
       - run: pip install -r pipeline/requirements.txt
 
+      # The source cache (pipeline/source_cache.py) is kept as encrypted .xz assets on the source-cache release,
+      # outside git. It holds raw third-party responses, so it is encrypted with SIGNALS_SOURCE_CACHE_KEY before it is published.
+      # Any failure other than "no release yet" stops the run: saving a cache without the stored feed items would lose them.
+      - name: Restore the source cache
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNALS_SOURCE_CACHE_KEY: ${{ secrets.SIGNALS_SOURCE_CACHE_KEY }}
+        run: |
+          set -o pipefail
+          if [ -z "$SIGNALS_SOURCE_CACHE_KEY" ]; then echo "::error::Missing signals environment setting: SIGNALS_SOURCE_CACHE_KEY"; exit 1; fi
+          mkdir -p cache
+          if release="$(gh api "repos/$GH_REPO/releases/tags/source-cache" 2>&1)"; then
+            newest="$(jq -r '[.assets[].name | select(startswith("source-cache-"))] | sort | last // empty' <<<"$release")"
+            if [ -n "$newest" ]; then
+              gh release download source-cache --pattern "$newest" --dir "$RUNNER_TEMP"
+              openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SIGNALS_SOURCE_CACHE_KEY -in "$RUNNER_TEMP/$newest" | tar -C cache -xJf -
+              echo "Restored $newest"
+            fi
+          elif grep -q "HTTP 404" <<<"$release"; then
+            echo "No source-cache release yet; starting with an empty cache."
+          else
+            echo "$release"; echo "::error::Could not read the source-cache release."; exit 1
+          fi
+
       - name: Summarize
         env:
           # Each provider reads only its own key (anthropic: ANTHROPIC_API_KEY, openai: LLM_API_KEY).
@@ -115,6 +141,38 @@ jobs:
       - name: Fail if the update is incomplete
         if: env.PARTIAL == '1'
         run: exit 1
+
+      # Runs even when classification failed, so a run's stored feed items are kept; never after a failed restore.
+      - name: Create cache token
+        id: cache-token
+        if: always() && steps.restore.outcome == 'success'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.SIGNALS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SIGNALS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      # Keeps the five newest copies, so one bad upload does not lose the stored feed items.
+      - name: Save the source cache
+        if: always() && steps.restore.outcome == 'success' && steps.cache-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.cache-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNALS_SOURCE_CACHE_KEY: ${{ secrets.SIGNALS_SOURCE_CACHE_KEY }}
+        run: |
+          set -o pipefail
+          name="source-cache-$(date -u +%Y%m%dT%H%M%SZ).tar.xz.enc"
+          tar -C cache -cJf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SIGNALS_SOURCE_CACHE_KEY -out "$RUNNER_TEMP/$name"
+          if ! out="$(gh api "repos/$GH_REPO/releases/tags/source-cache" 2>&1)"; then
+            grep -q "HTTP 404" <<<"$out" || { echo "$out"; exit 1; }
+            gh release create source-cache --prerelease --latest=false \
+              --title "Source cache" --notes "Encrypted raw source responses and stored feed items for the pipeline (pipeline/source_cache.py). Not a software release."
+          fi
+          gh release upload source-cache "$RUNNER_TEMP/$name"
+          gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | .[:-5][]' |
+            while read -r old; do gh release delete-asset source-cache "$old" --yes; done
 
   # Opens an issue (or comments on the open one) when the update job fails, so a failure is not only a red run.
   # The update jobs also fail on an incomplete run (exit 3) and when the data PR does not merge.

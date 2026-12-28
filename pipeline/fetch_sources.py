@@ -23,10 +23,16 @@ import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from functools import lru_cache
 
+import source_cache
+
 USER_AGENT = "ai-2027-signal-dashboard (+https://github.com/langd0n-labs/ai-2027-signal-dashboard)"
 ALLOWED_HOSTS = {
     "www.federalregister.gov", "fred.stlouisfed.org", "arxiv.org", "epoch.ai",
-    "news.ycombinator.com", "blog.gdeltproject.org", "huggingface.co", "en.wikipedia.org",
+    "news.ycombinator.com", "huggingface.co", "en.wikipedia.org",
+    "blog.gdeltproject.org",  # GDELT is no longer fetched (#78); older readings still link to it
+    # broad sources (broad_sources.py)
+    "www.gov.uk", "www.pewresearch.org", "documents.worldbank.org", "www.federalreserve.gov", "www.ecb.europa.eu",
+    "digital-strategy.ec.europa.eu",
 }
 
 
@@ -66,15 +72,17 @@ def unit(period):
 
 
 def get(url, retries=4, wait=10, timeout=90):
-    """GET with backoff on 429 and 5xx. GDELT throttles hard, so waits grow quickly."""
+    """GET with backoff on 429 and 5xx. Every response is stored in the source cache when it is on,
+    and a rerun that reuses the cache answers from it (source_cache.py)."""
+    stored = source_cache.load(url)
+    if stored is not None:
+        return stored
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
-            # GDELT answers a throttled request with HTTP 200 and a plain-text notice.
-            if body.startswith("Please limit requests"):
-                raise urllib.error.HTTPError(url, 429, "throttled", None, None)
+                body = resp.read().decode("utf-8-sig")
+            source_cache.save(url, body)
             return body
         except urllib.error.HTTPError as e:
             if e.code != 429 and e.code < 500 or attempt == retries - 1:
@@ -98,12 +106,12 @@ def allowed(link):
     return urllib.parse.urlsplit(link["url"]).hostname in ALLOWED_HOSTS
 
 
-def safe(source, fn, *args):
+def safe(source, fn, *args, max_links=MAX_LINKS_PER_SOURCE):
     try:
         out = fn(*args)
     except Exception as e:  # noqa: BLE001 - one source failing must not stop the others
         return {"source": source, "status": "failed", "lines": [f"{source}: unavailable for this period ({type(e).__name__})."], "links": []}
-    out["links"] = [link for link in out["links"] if allowed(link)][:MAX_LINKS_PER_SOURCE]
+    out["links"] = [link for link in out["links"] if allowed(link)][:max_links]
     return out
 
 
@@ -337,60 +345,25 @@ def wikipedia(article, period):
     return result("Wikipedia", lines, [{"title": f"Wikipedia: {article.replace('_', ' ')}", "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(article)}"}], period.replace("-", "") in views)
 
 
-def _period_avg(points, period):
-    start, end = bounds(period)
-    values = [p["value"] for p in points if f"{start:%Y%m%d}" <= p["date"][:8] <= f"{end:%Y%m%d}"]
-    return sum(values) / len(values) if values else None
+BROAD_HEADING = ("Broad sources. They are shared by all five signals, so most items will not matter for this one. "
+                 "Use only the items that bear on this signal as defined:")
 
 
-def _fmt(v):
-    return "n/a" if v is None else f"{v:.3f}"
+def evidence_lines(evidence):
+    """The evidence text for a prompt: the signal's own sources, then the broad sources under their heading."""
+    own = [line for part in evidence if not part.get("broad") for line in part["lines"]]
+    broad = [line for part in evidence if part.get("broad") for line in part["lines"]]
+    return own + (["", BROAD_HEADING, *broad] if broad else [])
 
 
-_gdelt_down = False
+def own_sources(evidence):
+    """The parts from the signal's own sources: a reading needs at least one of them to have worked."""
+    return [part for part in evidence if not part.get("broad")]
 
 
-def gdelt(query, period):
-    """Average news tone and share of global coverage for the query, this month vs last month (daily averages).
-
-    GDELT throttles and times out often. After one failure the rest of the run skips it instead of
-    stalling every month on backoff.
-    """
-    global _gdelt_down
-    if _gdelt_down:
-        raise RuntimeError("GDELT failed earlier in this run")
-
-    def series(mode):
-        start, _ = bounds(prev_period(period))
-        _, end = bounds(period)
-        params = {
-            "query": query, "mode": mode, "format": "json",
-            "startdatetime": f"{start:%Y%m%d}000000", "enddatetime": f"{end:%Y%m%d}235959",
-        }
-        data = json.loads(get("https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(params), retries=3, wait=20))
-        time.sleep(10)  # GDELT allows one request every 5 seconds and throttles bursts
-        points = data["timeline"][0]["data"]
-        return _period_avg(points, period), _period_avg(points, prev_period(period))
-
-    try:
-        tone, tone_before = series("timelinetone")
-        vol, vol_before = series("timelinevol")
-    except Exception:
-        _gdelt_down = True
-        raise
-    return {
-        "source": "GDELT",
-        "status": "ok" if tone is not None or vol is not None else "empty",
-        "lines": [
-            f"GDELT average tone of worldwide news coverage matching {query} (negative is more negative): {_fmt(tone)} this {unit(period)}, {_fmt(tone_before)} the {unit(period)} before.",
-            f"GDELT share of all monitored news coverage matching {query} (percent): {_fmt(vol)} this {unit(period)}, {_fmt(vol_before)} the {unit(period)} before.",
-        ],
-        "links": [{"title": "GDELT DOC 2.0 API", "url": "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"}],
-    }
-
-
-def collect(signal, period):
-    """All evidence for one signal and period, in the order the config lists the sources.
+def collect(signal, period, broad=()):
+    """All evidence for one signal and period, in the order the config lists the sources, then the broad sources
+    (the config's [[broad]] list; see broad_sources.py).
 
     A week skips FRED, Epoch AI, LMArena and Wikipedia (monthly data only): their monthly and quarterly series, and Epoch's curation lag, would
     repeat last month's observations as if they were new this week. They stay monthly-only.
@@ -409,10 +382,12 @@ def collect(signal, period):
         parts.append(safe("LMArena", lmarena, config, period))
     if "arxiv" in signal:
         parts.append(safe("arXiv", arxiv, signal["arxiv"], period))
-    if "gdelt" in signal:
-        parts.append(safe("GDELT", gdelt, signal["gdelt"], period))
     for article in [] if weekly else signal.get("wikipedia", []):
         parts.append(safe("Wikipedia", wikipedia, article, period))
     for q in signal.get("hn_queries", []):
         parts.append(safe("Hacker News", hn, q, period))
+    if broad:
+        from broad_sources import collect_broad  # imported here: broad_sources imports this module
+
+        parts += collect_broad(period, broad)
     return parts

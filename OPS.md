@@ -33,3 +33,10 @@ Put the level in the commit message as `AI-Attribution: <level>`. Put it in the 
 
 - Do not hardcode an LLM provider or a model name in code. Read it from configuration.
 - Change the format of `data/signals.json` only in a pull request that also updates the site.
+
+## Add sources so every month stays comparable
+
+- When you add a source that can return data for past months, classify the whole history again, so every month sees it. Run `pipeline/run.py` over the full range with `--force` and without `--reuse-cache`.
+- When you add a source that keeps only recent items, give it a `from` month in `pipeline/config.toml`: the first full month after it was added. It counts only from then on.
+- List each source on `site/signals.html` and in `docs/sources.md`. Add a source that counts from a `from` month to the "Sources over time" section of `site/method.html`.
+- To classify months again after a definition changes, run with `--reuse-cache`, so the readings see the same evidence as before.

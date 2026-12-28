@@ -2,6 +2,8 @@
 
 classify() also serves the weekly developments (weekly.py), which pass their own system prompt, schema and check."""
 
+from fetch_sources import evidence_lines
+
 STATUSES = ("accelerating", "slowing", "unclear", "no_change")
 MAX_JUSTIFICATION = 400  # characters; the prompt asks for at most 300
 
@@ -11,8 +13,9 @@ SCHEMA = {
         "status": {"type": "string", "enum": list(STATUSES)},
         "justification": {"type": "string"},
         "confidence": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
+        "sources": {"type": "array", "items": {"type": "integer"}},
     },
-    "required": ["status", "justification", "confidence"],
+    "required": ["status", "justification", "confidence", "sources"],
     "additionalProperties": False,
 }
 
@@ -31,10 +34,14 @@ Rules:
 - Some sources may be marked unavailable. Do not guess what they would have shown.
 - Monthly economic series are published late. The latest observation is often one month before the month being classified, and JOLTS lags two months. Judge the trend from the latest observations available; a missing final month is not evidence.
 - justification: one or two plain sentences, at most 300 characters, that a general reader can follow, naming the evidence that decided it.
-- confidence: 1 (a guess) to 5 (strong, consistent evidence)."""
+- confidence: 1 (a guess) to 5 (strong, consistent evidence).
+- sources: the numbers of the links below that the reading rests on, most important first, at most 6. Cite only links that support it directly. Return an empty list if no link does."""
 
 
-def build_prompt(signal, period, evidence):
+MAX_CITED = 6
+
+
+def build_prompt(signal, period, evidence, links=()):
     lines = [
         f"Signal: {signal['name']}",
         f"Month: {period}",
@@ -49,9 +56,25 @@ def build_prompt(signal, period, evidence):
         lines.insert(-1, f"Sources that worked but found nothing: {', '.join(sorted(by_status['empty'] - by_status['ok']))}.")
     if by_status["failed"]:
         lines.insert(-1, f"Sources unavailable: {', '.join(sorted(by_status['failed']))}.")
-    for part in evidence:
-        lines += part["lines"]
+    lines += evidence_lines(evidence)
+    if links:
+        lines += ["", "Links you can cite:"]
+        lines += [f"[{i}] {link['title']}" for i, link in enumerate(links, 1)]
     return "\n".join(lines)
+
+
+def checker(links):
+    """validate(), then swap the cited link numbers for the pipeline's own links (at most MAX_CITED).
+    A number that names no link is dropped: a bad citation must not cost the reading."""
+
+    def check(result):
+        nums = result.get("sources")
+        if not isinstance(nums, list):
+            raise ValueError(f"bad source numbers {nums!r}")
+        good = [n for n in dict.fromkeys(nums) if type(n) is int and 1 <= n <= len(links)]
+        return {**validate(result), "sources": [links[n - 1] for n in good][:MAX_CITED]}
+
+    return check
 
 
 def validate(result):
