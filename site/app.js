@@ -96,13 +96,19 @@ function quarterClock(seconds, status, label, pace = null) {
   const [dx, dy] = at(R - 2, -12);
   s.append(svg("path", { class: "danger", d: `M${dx},${dy} A${R - 2},${R - 2} 0 0 1 ${cx},${cy - R + 2}` }));
   s.append(svg("line", { class: "midnight", x1: cx, y1: cy - R - 6, x2: cx, y2: cy - R + 10 }));
-  const mid = svg("text", { class: "mid-label", x: cx, y: cy - R - 9, "text-anchor": "middle" });
+  // Anchored at its right end, so the label never reaches into the text beside the dial.
+  const mid = svg("text", { class: "mid-label", x: cx + 3, y: cy - R - 9, "text-anchor": "end" });
   mid.textContent = "midnight";
   s.append(mid);
   if (min !== null) {
     const hand = (len, deg, cls) => { const [x2, y2] = at(len, deg); return svg("line", { class: cls, x1: cx, y1: cy, x2, y2 }); };
-    s.append(hand(50, -(min / 60) * 30, "hand hour"));
-    if (Number.isFinite(pace)) s.append(hand(R - 10, -(Math.min(pace, 18 * 60) / 60) * 6, "hand pace"));
+    // No hour hand: it carried no information and drew the eye away from the minute hand.
+    if (Number.isFinite(pace)) {
+      const deg = -(Math.min(pace, 18 * 60) / 60) * 6;
+      s.append(hand(R - 16, deg, "hand pace"));
+      const [tx, ty] = at(R - 12, deg);
+      s.append(svg("circle", { class: "pace-tip", cx: tx, cy: ty, r: 3.2 }));
+    }
     s.append(hand(R - 14, -min * 6, "hand minute"));
   }
   s.append(svg("circle", { class: "hub", cx, cy, r: 4.5 }));
@@ -169,7 +175,8 @@ function renderOverall(overall, share) {
   const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
   // Where the AI 2027 pace would put the clock after the same month: the dotted hand.
   const pace = seconds !== null && month && overall.period >= CLOCK_START_PERIOD ? paceAt(monthIndex(overall.period)) : null;
-  const body = el("div", { class: "overall-text" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
+  const head = el("div", { class: "overall-head" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
+  const body = el("div", { class: "overall-text" }, head);
   delete box.dataset.status;
   let label = "Overall: no reading.";
   if (status) {
@@ -184,8 +191,12 @@ function renderOverall(overall, share) {
       body.append(el("p", { class: "minutes" }, num, el("span", { class: "visually-hidden", text: moveText(seconds) }), " to midnight"));
       const change = Number(overall.change_seconds) || 0;
       body.append(el("p", { class: "move", text: change < 0 ? `${moveText(-change)} closer this month` : change > 0 ? `${moveText(change)} further this month` : "No move this month" }));
-      if (pace !== null) body.append(el("p", { class: "pace-line" }, el("span", { class: "pace-key", "aria-hidden": "true" }),
-        `AI 2027 pace: ${clockText(pace)} (`, el("a", { href: "method.html#calibration", text: "our calibration" }), ")"));
+      if (pace !== null) {
+        const gap = seconds - pace;  // positive: further from midnight than the pace
+        const lead = gap > 0 ? `${clockText(gap)} behind the ` : gap < 0 ? `${clockText(-gap)} ahead of the ` : "On the ";
+        body.append(el("p", { class: "pace-line" }, el("span", { class: "pace-key", "aria-hidden": "true" }),
+          lead, el("a", { href: "method.html#calibration", text: "AI 2027 pace" })));
+      }
     }
     body.append(statusLine(status));
     if (overall.justification) body.append(el("p", { class: "note", text: String(overall.justification) }));
@@ -197,7 +208,7 @@ function renderOverall(overall, share) {
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
   box.append(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label, pace)), body);
-  if (status && typeof share === "string" && share) box.append(shareButton(share, body));
+  if (status && typeof share === "string" && share) head.append(shareButton(share, body));
 }
 
 // History as a line: up for accelerating, middle for unclear, down for slowing, one point a month.
