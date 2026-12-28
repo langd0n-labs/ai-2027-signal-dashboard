@@ -217,7 +217,7 @@ function renderOverall(overall, share) {
 }
 
 // The clock image (card.html): the dial, the time to midnight, the AI 2027 pace and the month, with no
-// controls or links. pipeline/clock_image.mjs photographs it once data-ready is set on <body>.
+// controls or links. pipeline/clock_image.js photographs it once data-ready is set on <body>.
 function renderClockCard(overall) {
   const box = document.getElementById("clock-card");
   const status = overall ? knownStatus(overall.status) : null;

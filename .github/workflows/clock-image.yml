@@ -1,0 +1,28 @@
+# Renders the clock picture on the runner for PRs that change the card, and keeps it as a run artifact,
+# so a change can be checked with the runner's fonts before a monthly run publishes it. Not a required check.
+name: Clock image
+
+on:
+  pull_request:
+    paths: ["site/card.html", "site/app.js", "site/style.css", "pipeline/clock_image.js", ".github/workflows/clock-image.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium
+          node pipeline/clock_image.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clock-image
+          path: data/clock/
+          retention-days: 14
