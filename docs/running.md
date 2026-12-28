@@ -88,7 +88,7 @@ Run **Update signals** by hand with `from` set to six months before launch and `
 
 ### The source cache
 
-Both update workflows need the `SOURCE_CACHE_KEY` secret in the `signals` environment: a long random passphrase, for example the output of `openssl rand -base64 48`. Keep a copy in a password manager; without it the stored feed items cannot be read. Changing it makes earlier copies unreadable. To change it: restore the newest copy with the old key as shown below, set the new key, and upload a copy encrypted with the new key as the newest asset (the same `tar` and `openssl enc` commands as the Save step).
+Both update workflows need the `SIGNALS_SOURCE_CACHE_KEY` secret in the `signals` environment: a long random passphrase, for example the output of `openssl rand -base64 48`. Keep a copy in a password manager; without it the stored feed items cannot be read. Changing it makes earlier copies unreadable. To change it: restore the newest copy with the old key as shown below, set the new key, and upload a copy encrypted with the new key as the newest asset (the same `tar` and `openssl enc` commands as the Save step).
 
 To use the cache on another machine, download the newest asset and decrypt it with the same key:
 
@@ -96,7 +96,7 @@ To use the cache on another machine, download the newest asset and decrypt it wi
 asset="$(gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | last')"
 gh release download source-cache --pattern "$asset"
 mkdir -p cache
-openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SOURCE_CACHE_KEY -in "$asset" | tar -C cache -xJf -
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SIGNALS_SOURCE_CACHE_KEY -in "$asset" | tar -C cache -xJf -
 ```
 
 If the newest copy is damaged, every run stops at "Restore the source cache". Delete that asset from the release (`gh release delete-asset source-cache <asset>`); the next run restores the copy before it.

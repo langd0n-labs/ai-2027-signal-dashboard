@@ -55,23 +55,23 @@ jobs:
       - run: pip install -r pipeline/requirements.txt
 
       # The source cache (pipeline/source_cache.py) is kept as encrypted .xz assets on the source-cache release,
-      # outside git. It holds raw third-party responses, so it is encrypted with SOURCE_CACHE_KEY before it is published.
+      # outside git. It holds raw third-party responses, so it is encrypted with SIGNALS_SOURCE_CACHE_KEY before it is published.
       # Any failure other than "no release yet" stops the run: saving a cache without the stored feed items would lose them.
       - name: Restore the source cache
         id: restore
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_CACHE_KEY: ${{ secrets.SOURCE_CACHE_KEY }}
+          SIGNALS_SOURCE_CACHE_KEY: ${{ secrets.SIGNALS_SOURCE_CACHE_KEY }}
         run: |
           set -o pipefail
-          if [ -z "$SOURCE_CACHE_KEY" ]; then echo "::error::Missing signals environment setting: SOURCE_CACHE_KEY"; exit 1; fi
+          if [ -z "$SIGNALS_SOURCE_CACHE_KEY" ]; then echo "::error::Missing signals environment setting: SIGNALS_SOURCE_CACHE_KEY"; exit 1; fi
           mkdir -p cache
           if release="$(gh api "repos/$GH_REPO/releases/tags/source-cache" 2>&1)"; then
             newest="$(jq -r '[.assets[].name | select(startswith("source-cache-"))] | sort | last // empty' <<<"$release")"
             if [ -n "$newest" ]; then
               gh release download source-cache --pattern "$newest" --dir "$RUNNER_TEMP"
-              openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SOURCE_CACHE_KEY -in "$RUNNER_TEMP/$newest" | tar -C cache -xJf -
+              openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SIGNALS_SOURCE_CACHE_KEY -in "$RUNNER_TEMP/$newest" | tar -C cache -xJf -
               echo "Restored $newest"
             fi
           elif grep -q "HTTP 404" <<<"$release"; then
@@ -188,11 +188,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.cache-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_CACHE_KEY: ${{ secrets.SOURCE_CACHE_KEY }}
+          SIGNALS_SOURCE_CACHE_KEY: ${{ secrets.SIGNALS_SOURCE_CACHE_KEY }}
         run: |
           set -o pipefail
           name="source-cache-$(date -u +%Y%m%dT%H%M%SZ).tar.xz.enc"
-          tar -C cache -cJf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SOURCE_CACHE_KEY -out "$RUNNER_TEMP/$name"
+          tar -C cache -cJf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SIGNALS_SOURCE_CACHE_KEY -out "$RUNNER_TEMP/$name"
           if ! out="$(gh api "repos/$GH_REPO/releases/tags/source-cache" 2>&1)"; then
             grep -q "HTTP 404" <<<"$out" || { echo "$out"; exit 1; }
             gh release create source-cache --prerelease --latest=false \

@@ -34,7 +34,7 @@ A stored feed keeps only recent items, so it cannot answer for a past period. Ev
 
 ## The source cache
 
-`pipeline/source_cache.py` keeps every raw response and the stored feed items between runs, outside git. The workflows restore the newest copy from the `source-cache` release before a run, and upload a new copy after it, keeping the five newest. The release is public and the cache holds raw third-party responses, so each copy is `.xz`-compressed and then encrypted with the `SOURCE_CACHE_KEY` secret. A run saves the cache even when classification fails, but never after a failed restore. `--reuse-cache` uses the newest stored response for each URL; Pew's feed pages shift as posts are added, so the pipeline removes repeated items. `run.py --reuse-cache` answers each fetch from the cache where it can, so a rerun with changed definitions sees the same evidence as the run that stored it.
+`pipeline/source_cache.py` keeps every raw response and the stored feed items between runs, outside git. The workflows restore the newest copy from the `source-cache` release before a run, and upload a new copy after it, keeping the five newest. The release is public and the cache holds raw third-party responses, so each copy is `.xz`-compressed and then encrypted with the `SIGNALS_SOURCE_CACHE_KEY` secret. A run saves the cache even when classification fails, but never after a failed restore. `--reuse-cache` uses the newest stored response for each URL; Pew's feed pages shift as posts are added, so the pipeline removes repeated items. `run.py --reuse-cache` answers each fetch from the cache where it can, so a rerun with changed definitions sees the same evidence as the run that stored it.
 
 ## Weekly developments
 
