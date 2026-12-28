@@ -1,0 +1,740 @@
+{
+  "schema": 1,
+  "period": "2026-11",
+  "generated_at": "2026-12-28T06:14:42Z",
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "signals": {
+    "policy": {
+      "figures": [],
+      "chart": null,
+      "news": [
+        {
+          "title": "87% of the Anthropic power will come from gas and 11% from coal in 2028",
+          "points": 1044,
+          "date": "2026-11-22",
+          "url": null
+        },
+        {
+          "title": "Oracle files to sell $20B in new stock, bonds to finance AI buildout",
+          "points": 200,
+          "date": "2026-11-02",
+          "url": "https://news.ycombinator.com/item?id=50342284"
+        },
+        {
+          "title": "How Billions in Safe Insurance Money Is Being Bet on A.I. Debt",
+          "points": 92,
+          "date": "2026-11-16",
+          "url": null
+        },
+        {
+          "title": "Launch HN: StarSling (YC P25) – Self-improving CI for agent-volume repos",
+          "points": 89,
+          "date": "2026-11-17",
+          "url": null
+        },
+        {
+          "title": "US intelligence: Jensen Huang had affair with Chinese spy; linked to smuggling",
+          "points": 26,
+          "date": "2026-11-07",
+          "url": null
+        },
+        {
+          "title": "Binance says hackers used fake job interviews, AI tool to steal $6.3B",
+          "points": 25,
+          "date": "2026-11-03",
+          "url": null
+        }
+      ],
+      "evidence_summary": "6 Hacker News headlines",
+      "short_version": "The Policy reading is unclear, with low confidence. One Commerce rule on remote access to advanced semiconductors fits the race framing, but no binding safety rules or preemption of state laws appeared. Last month was accelerating.",
+      "what_happened": "The Federal Register shows 22 documents matching artificial intelligence this month. Presidential documents were 0 (was 1), final rules 7 (was 3), proposed rules 4 (was 8), and notices 11 (was 19). Most final rules are routine health, labor or nuclear licensing items. The one that bears on this signal is the Commerce Bureau of Industry and Security rule, Addressing Remote Access to Advanced Semiconductors [2].\n\nThe other evidence is mostly buildout and financing news, such as Oracle's filing to sell $20B in new stock and bonds for AI buildout [4]. UK government pages on AI compute were published [5][7], but these count attention, not outcomes. We found no enforceable safety, evaluation or transparency rules.",
+      "what_would_change": "A clear move toward accelerating would be a presidential order or rule preempting state AI laws, or new compute buildout policy. A move toward slowing would be binding safety, evaluation or transparency requirements on frontier developers."
+    },
+    "labor": {
+      "figures": [
+        {
+          "label": "Unemployment rate (%)",
+          "as_of": "2026-11-01",
+          "value": 4.0,
+          "prior": 4.1,
+          "series": [
+            [
+              "2025-11-01",
+              4.5
+            ],
+            [
+              "2025-12-01",
+              4.4
+            ],
+            [
+              "2026-01-01",
+              4.3
+            ],
+            [
+              "2026-02-01",
+              4.4
+            ],
+            [
+              "2026-03-01",
+              4.3
+            ],
+            [
+              "2026-04-01",
+              4.3
+            ],
+            [
+              "2026-05-01",
+              4.3
+            ],
+            [
+              "2026-06-01",
+              4.2
+            ],
+            [
+              "2026-07-01",
+              4.1
+            ],
+            [
+              "2026-08-01",
+              4.1
+            ],
+            [
+              "2026-09-01",
+              4.2
+            ],
+            [
+              "2026-10-01",
+              4.1
+            ],
+            [
+              "2026-11-01",
+              4.0
+            ]
+          ],
+          "kind": "fred"
+        },
+        {
+          "label": "Initial jobless claims (weekly)",
+          "as_of": "2026-11-28",
+          "value": 181000.0,
+          "prior": 191000.0,
+          "series": [
+            [
+              "2026-09-05",
+              207000.0
+            ],
+            [
+              "2026-09-12",
+              198000.0
+            ],
+            [
+              "2026-09-19",
+              198000.0
+            ],
+            [
+              "2026-09-26",
+              199000.0
+            ],
+            [
+              "2026-10-03",
+              198000.0
+            ],
+            [
+              "2026-10-10",
+              200000.0
+            ],
+            [
+              "2026-10-17",
+              195000.0
+            ],
+            [
+              "2026-10-24",
+              195000.0
+            ],
+            [
+              "2026-10-31",
+              191000.0
+            ],
+            [
+              "2026-11-07",
+              202000.0
+            ],
+            [
+              "2026-11-14",
+              202000.0
+            ],
+            [
+              "2026-11-21",
+              191000.0
+            ],
+            [
+              "2026-11-28",
+              181000.0
+            ]
+          ],
+          "kind": "fred"
+        },
+        {
+          "label": "JOLTS layoffs and discharges (thousands)",
+          "as_of": "2026-10-01",
+          "value": 1567.0,
+          "prior": 1657.0,
+          "series": [
+            [
+              "2025-10-01",
+              1891.0
+            ],
+            [
+              "2025-11-01",
+              1660.0
+            ],
+            [
+              "2025-12-01",
+              1666.0
+            ],
+            [
+              "2026-01-01",
+              1660.0
+            ],
+            [
+              "2026-02-01",
+              1714.0
+            ],
+            [
+              "2026-03-01",
+              1884.0
+            ],
+            [
+              "2026-04-01",
+              1667.0
+            ],
+            [
+              "2026-05-01",
+              1761.0
+            ],
+            [
+              "2026-06-01",
+              1785.0
+            ],
+            [
+              "2026-07-01",
+              1702.0
+            ],
+            [
+              "2026-08-01",
+              1768.0
+            ],
+            [
+              "2026-09-01",
+              1657.0
+            ],
+            [
+              "2026-10-01",
+              1567.0
+            ]
+          ],
+          "kind": "fred"
+        }
+      ],
+      "chart": "Unemployment rate (%)",
+      "news": [
+        {
+          "title": "Ask HN: I have been unemployed for 2y. 15 years of experience, US. What to do?",
+          "points": 761,
+          "date": "2026-11-20",
+          "url": null
+        },
+        {
+          "title": "Gitbook Breached",
+          "points": 165,
+          "date": "2026-11-03",
+          "url": null
+        },
+        {
+          "title": "Show HN: Flat fee inference limited by speed, not tokens",
+          "points": 29,
+          "date": "2026-11-29",
+          "url": null
+        }
+      ],
+      "evidence_summary": "3 economic data series, 3 Hacker News headlines",
+      "short_version": "Slowing, with moderate confidence. US unemployment fell to 4.0% and US software job postings kept rising, while layoffs and jobless claims stayed low. Weakness is limited to German software postings and some youth unemployment rates.",
+      "what_happened": "In the US, the unemployment rate was 4.0% in November, down from 4.1% in October and 4.5% a year earlier. Weekly initial jobless claims ended the month at 181000. JOLTS layoffs and discharges were 1567 thousand in October, the lowest reading in the series shown. Payroll employment was 159209 thousand, little changed from October.\n\nUS software development postings on Indeed rose to 82 from 79.8 in October and 66.2 a year earlier, which runs against displacement in an AI-exposed field. Customer service postings rose to 90.9 and administrative assistance postings fell to 94.6. German software postings fell to 47.8, and EU youth unemployment was 15.9 in October. Australian youth unemployment was 11.3. One Hacker News story on long unemployment and a Pew post on newspaper layoffs are attention, not evidence. The reading is the same as last month.",
+      "what_would_change": "A turn to falling US software and customer service postings, rising layoffs or claims concentrated in AI-exposed jobs, or credible reports tying cuts to AI would move this toward accelerating. Broad weakness alone would not."
+    },
+    "technology": {
+      "figures": [
+        {
+          "label": "Epoch AI notable models published",
+          "value": 14.0,
+          "prior": 9.0,
+          "series": [
+            [
+              "2026-04",
+              19.0
+            ],
+            [
+              "2026-05",
+              6.0
+            ],
+            [
+              "2026-06",
+              10.0
+            ],
+            [
+              "2026-07",
+              7.0
+            ],
+            [
+              "2026-08",
+              9.0
+            ],
+            [
+              "2026-09",
+              20.0
+            ],
+            [
+              "2026-10",
+              9.0
+            ],
+            [
+              "2026-11",
+              14.0
+            ]
+          ],
+          "kind": "count"
+        },
+        {
+          "label": "arXiv submissions in cat:cs.AI",
+          "value": 5876.0,
+          "prior": 6735.0,
+          "series": [
+            [
+              "2026-04",
+              5038.0
+            ],
+            [
+              "2026-05",
+              7056.0
+            ],
+            [
+              "2026-06",
+              5620.0
+            ],
+            [
+              "2026-07",
+              4581.0
+            ],
+            [
+              "2026-08",
+              5128.0
+            ],
+            [
+              "2026-09",
+              6140.0
+            ],
+            [
+              "2026-10",
+              6735.0
+            ],
+            [
+              "2026-11",
+              5876.0
+            ]
+          ],
+          "kind": "count"
+        }
+      ],
+      "chart": "Epoch AI notable models published",
+      "news": [
+        {
+          "title": "My AI agents found an unmapped Maya site?",
+          "points": 1036,
+          "date": "2026-11-11",
+          "url": null
+        },
+        {
+          "title": "United Airlines bans AI agents from booking flights on behalf of travelers",
+          "points": 684,
+          "date": "2026-11-11",
+          "url": null
+        },
+        {
+          "title": "Restricting AI agents in mobile operating systems platforms from capturing data",
+          "points": 585,
+          "date": "2026-11-20",
+          "url": null
+        },
+        {
+          "title": "AI agents ask better questions than KPMG accountants in audit trial",
+          "points": 503,
+          "date": "2026-11-18",
+          "url": null
+        },
+        {
+          "title": "Ask HN: Anthropic is accusing my company of distilling. How can I prove I'm not?",
+          "points": 487,
+          "date": "2026-11-24",
+          "url": null
+        },
+        {
+          "title": "Google Will Make AI Agents Use Its MCP Servers. The Gmail One Can't Send Email",
+          "points": 431,
+          "date": "2026-11-26",
+          "url": null
+        },
+        {
+          "title": "Harvard researchers find AI coding agents shifted the bottleneck to code review",
+          "points": 334,
+          "date": "2026-11-17",
+          "url": null
+        },
+        {
+          "title": "Show HN: A decent text-to-image model trained for ~$20K (Apache 2.0 Weights)",
+          "points": 287,
+          "date": "2026-11-04",
+          "url": null
+        }
+      ],
+      "evidence_summary": "2 monthly counts, 17 Hacker News headlines",
+      "short_version": "The Technology reading is unclear this month, with low confidence, down from accelerating last month. Agentic coding rankings and AI use in papers rose, but the main text leaderboard was flat and training compute is mostly unreported.",
+      "what_happened": "On the LMArena WebDev agentic coding leaderboard, Claude Fable 5.2 (xHigh) took #1 on 2026-11-10, rated 1835.8, and ended the month at 1821.7. Last month's #1 was Claude Opus 5.5 (Max) at 1809.8. On the overall text leaderboard, Gemini 4 Carbon (High) stayed #1, at 1538.9 against 1540.0 the month before.\n\nEpoch AI listed 14 notable models, up from 9, but training compute was unknown for all except Inkling 2 Small at 2.13418e+23 FLOP, so compute growth cannot be judged. Papers acknowledging AI use rose on arxiv to 38.7% from 34.1%, and on biorxiv to 23.5% from 21.1%. arXiv cs.AI submissions fell to 5876 from 6735. A Hacker News story reported Anthropic pausing release of advanced models for safety reasons; story counts reflect attention, not outcomes.",
+      "what_would_change": "Reported training compute for new frontier models, or evidence of agents finishing longer tasks, would support accelerating. A stalled coding leaderboard, or confirmed release pauses that hold back capability, would support slowing."
+    },
+    "opinion": {
+      "figures": [],
+      "chart": null,
+      "news": [
+        {
+          "title": "Restricting AI agents in mobile operating systems platforms from capturing data",
+          "points": 585,
+          "date": "2026-11-20",
+          "url": null
+        },
+        {
+          "title": "Ask HN: Anthropic is accusing my company of distilling. How can I prove I'm not?",
+          "points": 487,
+          "date": "2026-11-24",
+          "url": null
+        },
+        {
+          "title": "Show HN: Yogurt – Free, private, open-source alternative to Granola",
+          "points": 308,
+          "date": "2026-11-11",
+          "url": null
+        },
+        {
+          "title": "Google workers tell their employer not to punish schools that don't want AI",
+          "points": 285,
+          "date": "2026-11-20",
+          "url": "https://news.ycombinator.com/item?id=50577901"
+        },
+        {
+          "title": "Google researchers demand freedom to tell the world what they know about AI",
+          "points": 92,
+          "date": "2026-11-03",
+          "url": null
+        },
+        {
+          "title": "No Bailout for the AI Bubble, Anthropic IPO Protesters Say",
+          "points": 51,
+          "date": "2026-11-19",
+          "url": null
+        },
+        {
+          "title": "Tell HN: Don't use AI to write your comments or they'll get automatically killed",
+          "points": 45,
+          "date": "2026-11-29",
+          "url": null
+        },
+        {
+          "title": "An FBI agent called a Claude user about his chats",
+          "points": 35,
+          "date": "2026-11-19",
+          "url": null
+        }
+      ],
+      "evidence_summary": "11 Hacker News headlines",
+      "short_version": "The reading is unclear, with low confidence. Interest in AI safety rose from October, but other pageviews fell, and there are no new polls. Hints of organized opposition are thin.",
+      "what_happened": "Wikipedia pageviews were mixed. 'AI safety' rose to 9,628 from 8,638 last month and 5,475 a year earlier. 'Artificial intelligence' fell to 408,293 from 506,120, though it is above 323,056 a year earlier. 'Existential risk from artificial intelligence' slipped to 25,830 from 27,229, still above 16,172 a year ago. 'Technological unemployment' fell to 4,040 from 4,177 and is below 5,619 a year earlier.\n\nHacker News showed some organized opposition, including Google workers telling their employer not to punish schools that don't want AI, and protesters at an Anthropic IPO. These are single headlines, not a measure of volume. Pew posted on AI in healthcare opinion, but the evidence gives no new poll results. Last month was accelerating, so this is a less clear picture.",
+      "what_would_change": "New polls showing more worry or disapproval, or larger organized protests, would point to accelerating. Polls showing less concern, or broad falls in interest across these pages, would point to slowing."
+    },
+    "economy": {
+      "figures": [
+        {
+          "label": "Labor productivity, output per hour (index, quarterly)",
+          "as_of": "2026-07-01",
+          "value": 122.317,
+          "prior": 120.862,
+          "series": [
+            [
+              "2023-07-01",
+              112.859
+            ],
+            [
+              "2023-10-01",
+              114.037
+            ],
+            [
+              "2024-01-01",
+              114.367
+            ],
+            [
+              "2024-04-01",
+              115.384
+            ],
+            [
+              "2024-07-01",
+              116.366
+            ],
+            [
+              "2024-10-01",
+              116.978
+            ],
+            [
+              "2025-01-01",
+              116.958
+            ],
+            [
+              "2025-04-01",
+              118.16
+            ],
+            [
+              "2025-07-01",
+              119.464
+            ],
+            [
+              "2025-10-01",
+              119.823
+            ],
+            [
+              "2026-01-01",
+              120.243
+            ],
+            [
+              "2026-04-01",
+              120.862
+            ],
+            [
+              "2026-07-01",
+              122.317
+            ]
+          ],
+          "kind": "fred"
+        },
+        {
+          "label": "Real median weekly earnings (1982-84 dollars, quarterly)",
+          "as_of": "2026-07-01",
+          "value": 370.0,
+          "prior": 378.0,
+          "series": [
+            [
+              "2023-04-01",
+              365.0
+            ],
+            [
+              "2023-07-01",
+              366.0
+            ],
+            [
+              "2023-10-01",
+              369.0
+            ],
+            [
+              "2024-01-01",
+              365.0
+            ],
+            [
+              "2024-04-01",
+              368.0
+            ],
+            [
+              "2024-07-01",
+              371.0
+            ],
+            [
+              "2024-10-01",
+              374.0
+            ],
+            [
+              "2025-01-01",
+              373.0
+            ],
+            [
+              "2025-04-01",
+              376.0
+            ],
+            [
+              "2025-07-01",
+              376.0
+            ],
+            [
+              "2026-01-01",
+              376.0
+            ],
+            [
+              "2026-04-01",
+              378.0
+            ],
+            [
+              "2026-07-01",
+              370.0
+            ]
+          ],
+          "kind": "fred"
+        },
+        {
+          "label": "Labor share of income, nonfarm business (index, quarterly)",
+          "as_of": "2026-07-01",
+          "value": 93.279,
+          "prior": 94.126,
+          "series": [
+            [
+              "2023-07-01",
+              96.566
+            ],
+            [
+              "2023-10-01",
+              96.307
+            ],
+            [
+              "2024-01-01",
+              96.693
+            ],
+            [
+              "2024-04-01",
+              96.347
+            ],
+            [
+              "2024-07-01",
+              96.42
+            ],
+            [
+              "2024-10-01",
+              96.35
+            ],
+            [
+              "2025-01-01",
+              96.861
+            ],
+            [
+              "2025-04-01",
+              96.113
+            ],
+            [
+              "2025-07-01",
+              95.254
+            ],
+            [
+              "2025-10-01",
+              95.643
+            ],
+            [
+              "2026-01-01",
+              95.518
+            ],
+            [
+              "2026-04-01",
+              94.126
+            ],
+            [
+              "2026-07-01",
+              93.279
+            ]
+          ],
+          "kind": "fred"
+        }
+      ],
+      "chart": "Labor productivity, output per hour (index, quarterly)",
+      "news": [
+        {
+          "title": "Qualcomm Cloud AI 100 Ultra – 150W AI Accelerator Card with 128GB at 548GB/s",
+          "points": 170,
+          "date": "2026-11-04",
+          "url": null
+        },
+        {
+          "title": "The AI Boom May Be Sowing Seeds of Another Financial Crisis",
+          "points": 76,
+          "date": "2026-11-03",
+          "url": "https://news.ycombinator.com/item?id=50358414"
+        },
+        {
+          "title": "AI Users have workdays up to 90 min longer than non-users",
+          "points": 67,
+          "date": "2026-11-10",
+          "url": null
+        },
+        {
+          "title": "American Voters Overwhelmingly Reject AI Data Centers",
+          "points": 61,
+          "date": "2026-11-05",
+          "url": null
+        },
+        {
+          "title": "AI data centers comprehensively defeated at US midterm elections",
+          "points": 56,
+          "date": "2026-11-04",
+          "url": null
+        },
+        {
+          "title": "AI stocks slide as Texas governor result raises data center risks",
+          "points": 56,
+          "date": "2026-11-04",
+          "url": null
+        },
+        {
+          "title": "Investors wipe $2.5T off Nasdaq as blue tsunami prompts AI fears",
+          "points": 46,
+          "date": "2026-11-06",
+          "url": null
+        },
+        {
+          "title": "Carbon Emissions of US Data Centers Rival Countries",
+          "points": 25,
+          "date": "2026-11-19",
+          "url": null
+        }
+      ],
+      "evidence_summary": "3 economic data series, 8 Hacker News headlines",
+      "short_version": "Accelerating, moderate confidence. Productivity rose while labor's share of income fell to 93.279, its lowest in the series shown, and real median weekly earnings dipped to 370. Direct AI investment data is missing.",
+      "what_happened": "Output per hour rose to 122.317 in the 2026-07-01 quarter, up from 120.862 the quarter before. Over the same period the labor share of income fell to 93.279 from 94.126, and it has declined in most quarters since early 2025. Real median weekly earnings fell to 370 from 378. That is the pattern the signal describes: productivity pulling ahead of pay while labor's share drops. The evidence does not show these moves are caused by AI.\n\nAverage hourly earnings kept climbing, reaching 38.10 in November 2026 from 37.00 a year earlier, so pay did not stall across the board. Headlines this month focused on data center backlash and a stock slide tied to AI worries, but these are attention, not measured investment. Government and World Bank document counts reflect attention too, not outcomes. The reading is unchanged from last month.",
+      "what_would_change": "Productivity flattening while labor share and real median earnings recover would point toward slowing. Hard data showing AI capital spending or data center buildout pulling back would also shift it. Direct investment figures would raise confidence."
+    }
+  },
+  "monthly": {
+    "headline": "November 2026 readings are mixed: economy points faster, labor points slower, and three signals are unclear.",
+    "month_paragraph": "The overall reading for November 2026 is unclear. One signal is accelerating, one is slowing and three are unclear, and a lead of 2 is needed for a clear call. The economy signal is accelerating, with productivity up while labor's share of income fell. The labor signal is slowing, with unemployment at 4.0 and US software job postings still rising. Policy, technology and public opinion are each unclear with low confidence, and each was accelerating last month.",
+    "signal_summaries": {
+      "policy": "Unclear, with low confidence. One Commerce final rule on remote access to advanced semiconductors fits the US-China race framing. No binding safety rules or preemption of state laws appeared, and the other items were routine or about buildouts. Last month was accelerating.",
+      "labor": "Slowing, with moderate confidence. US unemployment fell to 4.0 percent and US software postings rose from 66.2 to 82 over the year. Layoffs and jobless claims stayed low. Weakness is limited to German software postings and some youth unemployment rates.",
+      "technology": "Unclear, with low confidence. Claude Fable 5.2 took #1 on the LMArena WebDev leaderboard at 1835.8, and the share of papers acknowledging AI use rose. The main text leaderboard #1 was unchanged and slightly lower, and training compute is mostly unreported. A headline about Anthropic pausing releases adds ambiguity.",
+      "opinion": "Unclear, with low confidence. Pageviews for AI safety rose from October, while pageviews for the main AI page and existential risk fell. There were no new polls. Protest-themed headlines about Google workers and Anthropic IPO protesters hint at organized opposition, but they are thin evidence.",
+      "economy": "Accelerating, with moderate confidence. Productivity reached 122.3 in the latest quarter, up from 120.9, while labor share fell to 93.279, its lowest in the series shown. Real median weekly earnings dropped to 370 from 378. Data-center stock worries appear only as headlines, and direct AI investment data is missing."
+    },
+    "across_signals": "Labor and economy pull against each other. Employment looks healthy, with low unemployment, low claims and rising US software postings, yet labor's share of income and real median weekly earnings fell while productivity rose. That gap is why the economy signal leans accelerating and labor leans slowing. Policy, technology and public opinion each lack a clear direction, so no overall call is possible.",
+    "watch_next": [
+      "Whether the Anthropic release pause reported on 2026-11-30 is confirmed and what it covers.",
+      "Whether any new polls on AI concern appear, since this month had none.",
+      "Whether direct AI investment data appears to fill the gap in the economy evidence."
+    ]
+  },
+  "thin_evidence": [
+    {
+      "signal": "policy",
+      "confidence": 2,
+      "evidence": "6 Hacker News headlines"
+    },
+    {
+      "signal": "technology",
+      "confidence": 2,
+      "evidence": "2 monthly counts, 17 Hacker News headlines"
+    },
+    {
+      "signal": "opinion",
+      "confidence": 2,
+      "evidence": "11 Hacker News headlines"
+    }
+  ]
+}
