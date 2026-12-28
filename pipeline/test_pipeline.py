@@ -1042,6 +1042,9 @@ class Feed(unittest.TestCase):
         self.assertIn("<li>Policy &amp; &lt;rules&gt;: no change</li>", body)
         self.assertIn("<li>Labor market: no reading</li>", body)
         self.assertIn("Overall: unclear. a &lt; b", body)
+        with_brief = item_html("2026-11", {"status": "unclear", "justification": "x"}, entries, signals, "The month <was> mixed.")
+        self.assertIn("<p>The month &lt;was&gt; mixed.</p>", with_brief)
+        self.assertNotIn("Overall:", with_brief)
         full = item_html("2026-11", {"status": "unclear", "justification": "x", "seconds": 396, "change_seconds": -14}, entries, signals)
         self.assertTrue(full.startswith("<p>6m 36s to midnight. AI 2027 pace: 5m 40s.<br>14 seconds closer this month.</p>"))
 
@@ -1057,7 +1060,7 @@ class Feed(unittest.TestCase):
         self.assertEqual(len(items), sum(1 for o in doc["overall_by_period"].values() if o))
         newest = max(p for p, o in doc["overall_by_period"].items() if o)
         self.assertIn(newest, items[0].find("link").text)
-        self.assertIn("Overall:", items[0].find("description").text)
+        self.assertIn("AI 2027 pace:", items[0].find("description").text)
         self.assertIn("to midnight", items[0].find("title").text)
         self.assertIn("<li>", items[0].find("description").text)
         self.assertEqual((root / "feed.xml").read_text(), xml)
