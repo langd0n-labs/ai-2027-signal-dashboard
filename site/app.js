@@ -139,7 +139,7 @@ function shareButton(text, fallback) {
 }
 
 // Overall dial. `overall` is null when the newest month lacks a reading for some signal.
-// "10:30" from 630 seconds; "30 seconds", "1 minute 30 seconds" for a move.
+// "10:30" from 630 seconds; "14 seconds", "1 minute 10 seconds" for a move.
 const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 function moveText(sec) {
   const m = Math.floor(sec / 60), s = sec % 60;
