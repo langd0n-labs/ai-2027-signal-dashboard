@@ -13,8 +13,32 @@ Task 1 of issue #3: the sources for each signal, and whether each one can return
 | [LMArena leaderboard history](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) (Hugging Face datasets-server) | Technology | Yes, by leaderboard publish date | The overall-category #1 model and rating at the last publish date of this month and last month, and every change of #1 during the month, for the `text` and `webdev` (agentic coding) leaderboards | CC BY 4.0, no key. Arena ratings are relative, so a change of #1 matters more than a small rating move. |
 | [Epoch AI, AI use in research](https://epoch.ai/data/ai-research-use) | Technology | Yes, monthly through the latest complete month | Share of examined arXiv and bioRxiv papers that acknowledge AI use, this month and last month (field-level rows only, so subfields are not double counted) | Epoch's data page says CC BY 4.0 (Creative Commons Attribution license). Cite Epoch AI. |
 | [Wikimedia pageviews REST API](https://doc.wikimedia.org/generated-rest-api/) | Public opinion | Yes, monthly | Monthly user pageviews of the English Wikipedia articles Artificial_intelligence, AI_safety, Technological_unemployment and Existential_risk_from_artificial_intelligence: this month, last month and the same month a year earlier | No key. Wikimedia's pageview readme (dumps.wikimedia.org/other/pageviews/) says all Analytics datasets are CC0. Follow Wikimedia's API etiquette (descriptive User-Agent, which the pipeline sends). The year-earlier value accounts for seasonality (university terms). |
-| [GDELT DOC 2.0 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | Public opinion | Yes, tested back to March 2026 | Daily average tone and share of coverage for "artificial intelligence" in English-language news, averaged per month | Allows one request every 5 seconds and throttles bursts even at 20-second gaps. After one failure the pipeline skips GDELT for the rest of the run instead of stalling. |
 | [Hacker News Algolia API](https://hn.algolia.com/api) | All five | Yes, by creation time | The most relevant stories with at least 20 points for each query in the config, linked to their HN discussion pages | Headlines only. Links never use the URL the submitter posted.  Per-month story totals are not comparable: the index holds 368,063 stories for March 2026 and 29,607 for April, so counts are not used as a measure of attention. |
+
+## Broad sources
+
+Broad sources (`pipeline/broad_sources.py`, the `[[broad]]` list in `pipeline/config.toml`) are general feeds that can inform any signal. Each run fetches them once per period and adds them to every signal's evidence, under a heading that tells the model to use only the items that bear on the signal. Only items whose title is about AI are kept. A signal still needs one of its own sources to work: broad sources alone give no reading.
+
+Each reading cites the links it rests on, and the site shows those links.
+
+| Source | Past dates | Counts from | What the pipeline takes | Terms and notes |
+| --- | --- | --- | --- | --- |
+| [GOV.UK search API](https://www.gov.uk/api/search.json) | Yes, by publication date | Every month | Pages across UK government that mention "artificial intelligence" this period, with AI titles; the count this period and the one before | Open Government Licence. People, organisations and groups are left out. |
+| [Pew Research Center](https://www.pewresearch.org/feed/) | Yes, by paging the feed | Every month | Posts with AI titles this period | Headlines and links only. |
+| [World Bank Documents & Reports API](https://search.worldbank.org/api/v3/wds) | Yes, by document date | Every month | Documents with AI titles this period | Non-commercial use of the API is allowed with attribution: "The World Bank Group authorizes the use of this material subject to the terms and conditions on its website, Legal" (www.worldbank.org/en/about/legal). Headlines and links only. |
+| [YouGov](https://today.yougov.com/rss) | No (about 4 months held) | 2027-01 | Articles with AI titles | Stored feed. |
+| [UN News](https://news.un.org/feed/subscribe/en/news/all/rss.xml) | No (about 1 week held) | 2027-01 | Stories with AI titles | Stored feed. |
+| [UN Secretary-General](https://www.un.org/sg/en/rss.xml) | No (10 items held) | 2027-01 | Statements with AI titles | Stored feed. |
+| [Federal Reserve speeches](https://www.federalreserve.gov/feeds/speeches.xml) | No (15 items held) | 2027-01 | Speeches with AI titles | Stored feed. |
+| [ECB press](https://www.ecb.europa.eu/rss/press.html) | No (about 3 weeks held) | 2027-01 | Press items with AI titles | Stored feed. |
+| [Bank of England speeches](https://www.bankofengland.co.uk/rss/speeches) | No (50 items held) | 2027-01 | Speeches with AI titles | Stored feed. |
+| [EU digital strategy](https://digital-strategy.ec.europa.eu/en/rss.xml) | No (10 items held) | 2027-01 | Items with AI titles | Stored feed. |
+
+A stored feed keeps only recent items, so it cannot answer for a past period. Every run, monthly and weekly, adds its current AI items to the source cache, and a period reads them from there. It counts from its `from` month, the first full month after it was added.
+
+## The source cache
+
+`pipeline/source_cache.py` keeps every raw response and the stored feed items between runs, outside git. The workflows restore the newest copy from the `source-cache` release before a run, and upload a new `.xz` copy after it, keeping the five newest. `run.py --reuse-cache` answers each fetch from the cache where it can, so a rerun with changed definitions sees the same evidence as the run that stored it.
 
 ## Weekly developments
 
@@ -24,7 +48,7 @@ The weekly update (`pipeline/weekly.py`) uses only sources that can be queried f
 | --- | --- | --- |
 | Federal Register | Yes | Queried by publication date, to the day. |
 | arXiv | Yes | Queried by submission date, to the day. |
-| GDELT | Yes | Daily timeline, averaged over the week. |
+| Broad sources | Yes | GOV.UK and World Bank are queried by date, Pew by feed date, and the stored feeds by item date. |
 | Hacker News | Yes | Queried by creation time, to the second. |
 | FRED | No, monthly context only | Monthly and quarterly series. Even weekly initial claims (ICSA) are released the Thursday after the week ends, after the Monday run. Passing them in would repeat last month's observations as if they were new this week. |
 | Epoch AI | No, monthly context only | Models are added to the dataset weeks after publication, so a recent week would look empty. |
@@ -42,7 +66,9 @@ The slower series inform only the monthly readings. The site says so above the w
 
 - **Layoffs.fyi**: no public API, and its data sits in an Airtable view. Scraping it may break its terms.
 - **Google Trends**: no official API.
-- **GDELT Events protest codes**: no key, but it means a large download volume. A possible follow-up for public opinion.
+- **GDELT DOC 2.0 API**: removed in #71. After the first request from an address, every request gets HTTP 429, so it returned no data from April 2026. #78 tracks a workaround. Its Events protest codes need no key but a large download volume.
+- **Metaculus**: its terms of use allow automated access only through an API they name, and forbid republishing content without written permission.
+- **World Economic Forum, IMF, OECD, BIS, Gallup**: blocked for scripts (HTTP 403, a Cloudflare challenge, or 404) when checked on 2026-12-21.
 - **Congress.gov API**: needs an API key. Worth adding for policy if a key is available.
 
 ## Answers to the open questions in issue #3

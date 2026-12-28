@@ -4,6 +4,10 @@
     python pipeline/run.py --from 2026-04 --to 2026-09      # a range; months before the last complete month are marked backfill
     python pipeline/run.py --period 2026-09 --dry-run      # print the evidence, call no LLM, write nothing
     python pipeline/run.py --overall-only                   # recompute the overall reading and share text from data/signals.json (no fetch, no LLM)
+    python pipeline/run.py --from 2026-04 --reuse-cache     # answer each fetch from the source cache where it can (a rerun with the same evidence)
+
+The source cache (SIGNALS_CACHE_DIR, default cache/ at the repository root) keeps every response and the stored
+feed items between runs; see source_cache.py.
 
 Exit codes: 0 every signal classified; 3 incomplete: some signals failed to classify or had no
 source data (the rest were written); 4 nothing was written because no source returned data. Any other non-zero code is a crash.
@@ -19,8 +23,9 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from classify_signals import build_prompt, classify
-from fetch_sources import collect, prev_month
+import source_cache
+from classify_signals import build_prompt, checker, classify
+from fetch_sources import collect, own_sources, prev_month
 from overall import newest, overall_by_period
 from share import share_text
 import feed
@@ -108,6 +113,7 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help=f"allow more than {MAX_MONTHS} months")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--overall-only", action="store_true", help="recompute the overall reading from data/signals.json: no fetching, no model call")
+    ap.add_argument("--reuse-cache", action="store_true", help="answer each fetch from the source cache when it holds a response")
     args = ap.parse_args(argv)
 
     if args.overall_only:
@@ -134,6 +140,7 @@ def main(argv=None):
 
     config = load_config()
     signals, llm = config["signals"], config["llm"]
+    source_cache.start(os.environ.get("SIGNALS_CACHE_DIR") or ROOT / "cache", reuse=args.reuse_cache)
     new_entries, failed_signals, no_data, failed_sources = [], [], [], {}
 
     for period in periods:
@@ -142,31 +149,33 @@ def main(argv=None):
         path = EVIDENCE / f"{period}.json"
         evidence_out = json.loads(path.read_text()) if path.exists() else {}
         for signal in signals:
-            evidence = collect(signal, period)
-            prompt = build_prompt(signal, period, evidence)
+            evidence = collect(signal, period, config.get("broad", []))
+            links = list({link["url"]: link for part in evidence for link in part["links"]}.values())
+            prompt = build_prompt(signal, period, evidence, links)
             if args.dry_run:
                 print(prompt, end="\n\n")
                 continue
             failed = [part["source"] for part in evidence if part["status"] == "failed"]
-            if len(failed) == len(evidence):
+            if all(part["status"] == "failed" for part in own_sources(evidence)):
                 no_data.append((period, signal["id"]))
                 print(f"{period} {signal['id']}: every source failed; leaving it as no reading")
                 continue
             if failed:
                 failed_sources[(period, signal["id"])] = sorted(set(failed))
             try:
-                result, served_by = classify(llm, prompt)
+                result, served_by = classify(llm, prompt, check=checker(links))
             except Exception as e:  # noqa: BLE001 - keep the other signals; reported in the exit code and summary
                 failed_signals.append((period, signal["id"], f"{type(e).__name__}: {e}"))
                 print(f"{period} {signal['id']}: FAILED {type(e).__name__}: {e}", file=sys.stderr)
                 continue
             evidence_out[signal["id"]] = prompt
-            links = [link for part in evidence for link in part["links"]][:MAX_LINKS]
+            # The links the reading cites; if it cites none, the first links of the signal's own sources.
+            cited = result.pop("sources", None) or [link for part in own_sources(evidence) for link in part["links"]][:MAX_LINKS]
             new_entries.append({
                 "signal": signal["id"],
                 "period": period,
                 **result,
-                "sources": links,
+                "sources": cited,
                 "provider": llm["provider"],
                 "model": served_by,
                 "run": run,

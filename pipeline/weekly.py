@@ -21,7 +21,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from classify_signals import classify
-from fetch_sources import bounds, collect, prev_period
+import source_cache
+from fetch_sources import bounds, collect, evidence_lines, own_sources, prev_period
 from run import EXIT_NO_DATA, EXIT_PARTIAL, EVIDENCE, ROOT, load_config
 
 WEEKLY = ROOT / "data" / "weekly.json"
@@ -56,7 +57,7 @@ You get the evidence for one signal for one week (Monday to Sunday) and the week
 Rules:
 - Report at most {MAX_DEVELOPMENTS} developments in this week that matter for the signal as defined. Return an empty list if nothing does; a quiet week is a valid answer.
 - Use only the evidence provided. Do not use anything you know about events after the week.
-- Counts of stories, papers and documents, and news tone, reflect attention, not outcomes. Report a change from the week before only if it is large.
+- Counts of stories, papers and documents reflect attention, not outcomes. Report a change from the week before only if it is large.
 - Some sources may be marked unavailable. Do not guess what they would have shown.
 - summary: one plain sentence, at most 250 characters, that a general reader can follow.
 - sources: the numbers of the links below that support the development. At least one. Cite only links that support it directly."""
@@ -94,8 +95,7 @@ def build_prompt(signal, period, evidence, links):
         "",
         "Evidence:",
     ]
-    for part in evidence:
-        lines += part["lines"]
+    lines += evidence_lines(evidence)
     lines += ["", "Links you can cite:"]
     lines += [f"[{i}] {link['title']}" for i, link in enumerate(links, 1)]
     return "\n".join(lines)
@@ -146,9 +146,10 @@ def main(argv=None):
 
     config = load_config()
     llm = config["llm"]
+    source_cache.start(os.environ.get("SIGNALS_CACHE_DIR") or ROOT / "cache")
     signals, evidence_out, model = [], {}, None
     for signal in config["signals"]:
-        evidence = collect(signal, period)
+        evidence = collect(signal, period, config.get("broad", []))
         links = list({link["url"]: link for part in evidence for link in part["links"]}.values())
         prompt = build_prompt(signal, period, evidence, links)
         if args.dry_run:
@@ -157,7 +158,7 @@ def main(argv=None):
         failed = sorted({part["source"] for part in evidence if part["status"] == "failed"})
         row = {"id": signal["id"], "name": signal["name"], "state": "no_data", "developments": [], "failed_sources": failed}
         signals.append(row)
-        if len(failed) == len({part["source"] for part in evidence}):
+        if all(part["status"] == "failed" for part in own_sources(evidence)):
             print(f"{signal['id']}: every source failed")
             continue
         try:

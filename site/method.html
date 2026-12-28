@@ -27,12 +27,14 @@
       <h1>How the classification works</h1>
       <h2>Once a month</h2>
       <p>The pipeline runs once a month for the month that just ended. For each signal it gathers evidence from the <a href="signals.html">data sources</a>: economic series, counts of documents and papers, and a sample of news headlines with links.</p>
+      <p>Some sources belong to one signal, such as unemployment for the labor market. Others are broad: UK government publications, Pew Research, the World Bank, YouGov, the UN, central banks and the European Commission. Every signal sees the broad sources, and the model uses only the items that bear on that signal. A signal still needs one of its own sources to work, or it gets no reading.</p>
       <h2>An AI model reads the evidence</h2>
       <p>A large language model receives the evidence for one signal and one month, together with that signal’s definitions of accelerating and slowing. It returns:</p>
       <ul>
         <li>a status: <strong>accelerating</strong>, <strong>slowing</strong>, <strong>unclear</strong>, or <strong>no change</strong> (see below);</li>
         <li>a justification of one or two sentences;</li>
-        <li>a confidence score from 1 (low) to 5 (high).</li>
+        <li>a confidence score from 1 (low) to 5 (high);</li>
+        <li>the links it rests on. These are the sources listed on each card. Readings before January 2027 list the first links gathered instead.</li>
       </ul>
       <p>The model is told to use only the evidence it is given, not what it knows from elsewhere. The model and provider are set in configuration, and each reading records which model produced it. If every source fails for a signal in a month, that month shows “no reading” instead of a guess. If the sources work but find nothing notable, the status is “no change”.</p>
       <h2>The four statuses, and no reading</h2>
@@ -43,6 +45,8 @@
         <li><strong>No reading</strong> is not a status. It means every source failed for that month, so we do not know.</li>
       </ul>
       <p>Readings through November 2026 used earlier definitions for Labor market and Public opinion, under which a steady measure counted as slowing. Those months will be classified again under the current definitions.</p>
+      <h2 id="sources-over-time">Sources over time</h2>
+      <p>Sources are added over time. When a new source can return data for past months, all past months are classified again with it, so every month sees the same sources. When it cannot, it counts from the month it was added, and recent months see more evidence than older ones. These sources count from January 2027: YouGov, UN News, the UN Secretary-General, the Federal Reserve, the European Central Bank, the Bank of England and the EU digital strategy. Each card’s sources show what its reading used.</p>
       <h2>Backfilled months</h2>
       <p>So that the dashboard starts with a trend instead of a single point, the months before launch were classified after the fact, with the same prompt and settings as the monthly run. They are marked as backfilled. Treat them with extra care:</p>
       <ul>
@@ -50,7 +54,7 @@
         <li>The model may know about events after the month it is classifying, which can colour its reading despite the instruction to use only the evidence.</li>
       </ul>
       <h2>Developments this week</h2>
-      <p>Once a week, for the week that just ended (Monday to Sunday), the pipeline gathers evidence from the sources that can be read a week at a time: the Federal Register, arXiv, GDELT news coverage and Hacker News, compared with the week before. An AI model lists at most three notable developments per signal, each linked to its sources, or says nothing notable happened. These notes do not change the monthly readings. The economic series and Epoch AI’s model dataset update monthly or more slowly, so they inform only the monthly readings. If a source fails, the week says so.</p>
+      <p>Once a week, for the week that just ended (Monday to Sunday), the pipeline gathers evidence from the sources that can be read a week at a time: the Federal Register, arXiv, Hacker News and the broad sources, compared with the week before. An AI model lists at most three notable developments per signal, each linked to its sources, or says nothing notable happened. These notes do not change the monthly readings. The economic series and Epoch AI’s model dataset update monthly or more slowly, so they inform only the monthly readings. If a source fails, the week says so.</p>
       <h2 id="overall">The overall clock</h2>
       <p>The overall clock shows where things stand, not just this month. It starts at 15 minutes to midnight before the first reading, in April 2026. Midnight is the AI 2027 scenario. Each month it moves 30 seconds closer for every signal that reads accelerating, and 30 seconds back for every signal that reads slowing. Unclear and no change do not move it. A month without a reading from all five signals does not move it either. So in November 2026, two signals reading slowing and none reading accelerating moved the clock one minute back, from 9:30 to 10:30. The cards show which signals moved it.</p>
       <p>The clock never goes past midnight, and a later month can move it back. It counts readings. It does not predict when, or whether, the scenario happens.</p>

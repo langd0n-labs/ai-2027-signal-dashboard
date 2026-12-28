@@ -46,6 +46,22 @@ jobs:
           python-version: "3.13"
       - run: pip install -r pipeline/requirements.txt
 
+      # The source cache (pipeline/source_cache.py) is kept as .xz assets on the source-cache release, outside git.
+      # A failed download stops the run: saving a cache without the stored feed items would lose them.
+      - name: Restore the source cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p cache
+          if gh release view source-cache >/dev/null 2>&1; then
+            newest="$(gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | last // empty')"
+            if [ -n "$newest" ]; then
+              gh release download source-cache --pattern "$newest" --dir "$RUNNER_TEMP"
+              tar -C cache -xJf "$RUNNER_TEMP/$newest"
+            fi
+          fi
+
       - name: Summarize
         env:
           # Each provider reads only its own key (anthropic: ANTHROPIC_API_KEY, openai: LLM_API_KEY).
@@ -85,6 +101,20 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
           permission-pull-requests: write
+
+      # Keeps the five newest copies, so one bad upload does not lose the stored feed items.
+      - name: Save the source cache
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="source-cache-$(date -u +%Y%m%dT%H%M%SZ).tar.xz"
+          tar -C cache -cJf "$RUNNER_TEMP/$name" .
+          gh release view source-cache >/dev/null 2>&1 || gh release create source-cache --prerelease --latest=false \
+            --title "Source cache" --notes "Raw source responses and stored feed items for the pipeline (pipeline/source_cache.py). Not a software release."
+          gh release upload source-cache "$RUNNER_TEMP/$name"
+          gh release view source-cache --json assets --jq '[.assets[].name | select(startswith("source-cache-"))] | sort | .[:-5][]' |
+            while read -r old; do gh release delete-asset source-cache "$old" --yes; done
 
       - name: Open and auto-merge the data PR
         id: pr
