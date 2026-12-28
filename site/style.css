@@ -214,7 +214,7 @@ a[target="_blank"]::after { content: "\2197"; content: "\2197" / " (opens in a n
 .weekly-note { color: var(--muted); max-width: 46em; margin: 0 0 8px; }
 /* Columns, not a grid: five items of uneven height pack without an empty cell. */
 .weekly-list { columns: 3 300px; column-gap: 32px; margin-top: 16px; }
-.weekly-item { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; margin-bottom: 20px; min-width: 0; break-inside: avoid; }
+.weekly-item { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; margin-bottom: 20px; break-inside: avoid; }
 .weekly-item h3 { font: 600 1.05rem/1.3 var(--serif); margin: 0 0 6px; }
 .weekly-item ul { margin: 0; padding-left: 18px; }
 .weekly-item li { margin-bottom: 6px; overflow-wrap: anywhere; }
