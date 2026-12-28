@@ -1042,13 +1042,19 @@ class SitePages(unittest.TestCase):
             m = re.search(rf'<{tag} class="site-{tag}">.*?</{tag}>', html, re.S)
             self.assertIsNotNone(m, tag)
             return m.group(0).replace(' aria-current="page"', "")
+        def block_raw(html):
+            return re.search(r'<header class="site-header">.*?</header>', html, re.S).group(0)
+        NAV = ("index.html", "about.html", "signals.html", "method.html")
         pages = sorted(site.glob("*.html"))
         self.assertGreaterEqual(len(pages), 5)
         first = pages[0].read_text()
-        for page in pages[1:]:
+        for page in pages:
             html = page.read_text()
             for tag in ("header", "footer"):
                 self.assertEqual(block(html, tag), block(first, tag), f"{page.name} {tag} differs from {pages[0].name}")
+            # Each nav page marks its own link as current; pages outside the nav (the brief) mark none.
+            current = re.findall(r'<a href="([^"]+)" aria-current="page">', block_raw(html))
+            self.assertEqual(current, [page.name] if page.name in NAV else [], page.name)
 
 
 class Feed(unittest.TestCase):
