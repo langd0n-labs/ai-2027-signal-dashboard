@@ -9,10 +9,9 @@ import re
 import sys
 from pathlib import Path
 from datetime import date
-from urllib.parse import urlsplit
 
 from classify_signals import MAX_JUSTIFICATION, STATUSES
-from fetch_sources import ALLOWED_HOSTS
+from fetch_sources import allowed_url
 from overall import newest, overall_by_period
 from share import share_text
 from feed import build_feed
@@ -23,7 +22,7 @@ ENTRY_KEYS = {"signal", "period", "status", "justification", "confidence", "sour
 
 def bad_link(link):
     url = link.get("url", "") if isinstance(link, dict) else ""
-    return urlsplit(url).scheme != "https" or urlsplit(url).hostname not in ALLOWED_HOSTS
+    return not allowed_url(url)
 
 
 def problems(doc):
@@ -108,7 +107,7 @@ def brief_problems(brief, period, signal_ids):
                 out.append(f"{sid}: bad figure {f.get('label')!r}")
         for n in part.get("news") or []:
             url = n.get("url")
-            if url is not None and (urlsplit(url).scheme != "https" or urlsplit(url).hostname not in ALLOWED_HOSTS):
+            if url is not None and not allowed_url(url):
                 out.append(f"{sid}: news link not on an allowed host: {url!r}")
     monthly = brief.get("monthly")
     if monthly is not None:

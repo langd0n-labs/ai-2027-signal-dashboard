@@ -33,7 +33,12 @@ ALLOWED_HOSTS = {
     # broad sources (broad_sources.py)
     "www.gov.uk", "www.pewresearch.org", "documents.worldbank.org", "www.federalreserve.gov", "www.ecb.europa.eu",
     "digital-strategy.ec.europa.eu",
+    # labor series: Indeed Hiring Lab (its data repository), Eurostat, ILOSTAT
+    "github.com", "ec.europa.eu", "ilostat.ilo.org",
 }
+# Hosts that serve many owners: a link must also start with the source's own path. Broad-source feeds can carry
+# any URL, so github.com without a path would let a feed item link to any repository.
+ALLOWED_PATHS = {"github.com": ("/hiring-lab/job_postings_tracker",), "ec.europa.eu": ("/eurostat/",)}
 
 
 def month_bounds(period):
@@ -102,8 +107,15 @@ def result(source, lines, links, found):
     return {"source": source, "status": "ok" if found else "empty", "lines": lines, "links": links}
 
 
+def allowed_url(url):
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        return False
+    return parts.path.startswith(ALLOWED_PATHS.get(parts.hostname, ("",)))
+
+
 def allowed(link):
-    return urllib.parse.urlsplit(link["url"]).hostname in ALLOWED_HOSTS
+    return allowed_url(link["url"])
 
 
 def safe(source, fn, *args, max_links=MAX_LINKS_PER_SOURCE):
@@ -131,6 +143,124 @@ def fred(series, period):
     url = f"https://fred.stlouisfed.org/series/{sid}"
     return result("FRED", [f"FRED {sid}, {series['name']}. Observations by date: {series_text}"],
                   [{"title": f"FRED: {series['name']}", "url": url}], True)
+
+
+def _months_text(obs):
+    return ", ".join(f"{m}: {v:g}" for m, v in obs)
+
+
+INDEED = "https://raw.githubusercontent.com/hiring-lab/job_postings_tracker/master"
+
+
+def _indeed_file(country, by_sector):
+    """Daily 'total postings' index values from one Indeed Hiring Lab file, by sector ("" for the whole country).
+    A failed download is remembered for the run, so the other entries that read the same file fail at once."""
+    out = _indeed_download(country, by_sector)
+    if isinstance(out, Exception):
+        raise out
+    return out
+
+
+@lru_cache(maxsize=None)
+def _indeed_download(country, by_sector):
+    try:
+        return _indeed_parse(country, by_sector)
+    except Exception as e:  # noqa: BLE001 - re-raised by _indeed_file for every entry
+        return e
+
+
+def _indeed_parse(country, by_sector):
+    if by_sector:
+        url, column = f"{INDEED}/{country}/job_postings_by_sector_{country}.csv", "indeed_job_postings_index"
+    else:
+        url, column = f"{INDEED}/{country}/aggregate_job_postings_{country}.csv", "indeed_job_postings_index_SA"
+    out = {}
+    for row in csv.DictReader(io.StringIO(get(url, **QUICK))):
+        if row["variable"] == "total postings" and row[column]:
+            out.setdefault(row.get("display_name", "") if by_sector else "", []).append((row["date"], float(row[column])))
+    return out
+
+
+def indeed(series, period):
+    """Monthly averages of Indeed's daily job postings index, for the 13 months up to the end of the period.
+    The data are updated weekly and lag about three weeks, so the latest month can be partial; it is marked."""
+    _, end = bounds(period)
+    country, sector = series["country"], series.get("sector", "")
+    daily = [(d, v) for d, v in _indeed_file(country, bool(sector)).get(sector, []) if d <= end.isoformat()]
+    label = f"{country}, {sector or 'all job postings'}"
+    if not daily:
+        return result("Indeed Hiring Lab", [f"Indeed Hiring Lab {label}: no data by {end}."], [], False)
+    months = {}
+    for d, v in daily:
+        months.setdefault(d[:7], []).append(v)
+    obs = [(m, round(sum(vs) / len(vs), 1)) for m, vs in sorted(months.items())][-13:]
+    last = daily[-1][0]
+    if last[:7] < f"{end:%Y-%m}":
+        note = f" (no data yet for {end:%Y-%m}; the data run through {last})"
+    elif last < month_bounds(last[:7])[1].isoformat():
+        note = f" (the last month runs only through {last})"
+    else:
+        note = ""
+    line = (f"Indeed Hiring Lab job postings index, {label} (seasonally adjusted, 1 February 2020 = 100). "
+            f"Monthly averages: {_months_text(obs)}{note}")
+    return result("Indeed Hiring Lab", [line],
+                  [{"title": "Indeed Hiring Lab: job postings tracker", "url": "https://github.com/hiring-lab/job_postings_tracker"}], True)
+
+
+@lru_cache(maxsize=None)
+def _eurostat_rows(dataset, filters):
+    """One monthly Eurostat series from 2019: the filters must pick exactly one value of every other dimension."""
+    params = {"format": "JSON", "lang": "EN", "sinceTimePeriod": "2019-01", **dict(filters)}
+    url = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{dataset}?" + urllib.parse.urlencode(params)
+    data = json.loads(get(url, **QUICK))
+    if any(size != 1 for dim, size in zip(data["id"], data["size"]) if dim != "time"):
+        raise ValueError(f"Eurostat {dataset}: the filters match more than one series")
+    index, values = data["dimension"]["time"]["category"]["index"], data["value"]
+    if isinstance(values, list):  # JSON-stat may send dense data as a list, with null for a missing value
+        values = {str(i): v for i, v in enumerate(values) if v is not None}
+    return tuple(sorted((month, values[str(i)]) for month, i in index.items() if str(i) in values))
+
+
+def eurostat(series, period):
+    """Last 13 monthly observations of a Eurostat series up to the end of the period."""
+    _, end = bounds(period)
+    dataset = series["dataset"]
+    filters = tuple(sorted(series["filters"].items()))
+    obs = [(m, v) for m, v in _eurostat_rows(dataset, filters) if m <= f"{end:%Y-%m}"][-13:]
+    if not obs:
+        return result("Eurostat", [f"Eurostat {dataset}: no observations by {end:%Y-%m}."], [], False)
+    return result("Eurostat", [f"Eurostat, {series['name']}. Observations by month: {_months_text(obs)}"],
+                  [{"title": f"Eurostat: {series['name']}",
+                    "url": f"https://ec.europa.eu/eurostat/databrowser/view/{dataset}/default/table"}], True)
+
+
+ILO_YOUTH = {"id": "UNE_DEA1_SEX_AGE_RT_M", "sex": "SEX_T", "classif1": "AGE_YTHADULT_Y15-24"}
+
+
+@lru_cache(maxsize=None)
+def _ilo_youth_rows(countries):
+    """From 2024 only: the earliest month any reading uses is April 2024 (13 months before April 2025), and ILO data
+    published before 3 May 2023 is not under CC BY 4.0."""
+    params = {**ILO_YOUTH, "ref_area": "+".join(countries), "timefrom": "2024M01", "format": ".csv"}
+    rows = {}
+    for row in csv.DictReader(io.StringIO(get("https://rplumber.ilo.org/data/indicator/?" + urllib.parse.urlencode(params), **QUICK))):
+        if row["obs_value"]:
+            rows.setdefault(row["ref_area"], []).append((row["time"].replace("M", "-"), round(float(row["obs_value"]), 1)))
+    return {country: sorted(obs) for country, obs in rows.items()}
+
+
+def ilostat_youth(countries, period):
+    """ILOSTAT youth (15-24) unemployment rate, seasonally adjusted, for countries outside the EU and the US:
+    the last 13 monthly observations up to the end of the period, one line per country."""
+    _, end = bounds(period)
+    rows = _ilo_youth_rows(tuple(c["country"] for c in countries))
+    lines = []
+    for c in countries:
+        obs = [(m, v) for m, v in rows.get(c["country"], []) if m <= f"{end:%Y-%m}"][-13:]
+        lines.append(f"ILOSTAT youth unemployment rate (15-24, %, seasonally adjusted), {c['name']}: "
+                     + (_months_text(obs) if obs else f"no observations by {end:%Y-%m}."))
+    found = any(rows.get(c["country"]) for c in countries)
+    return result("ILOSTAT", lines, [{"title": "ILOSTAT: unemployment rate by sex and age, monthly", "url": "https://ilostat.ilo.org/data/"}], found)
 
 
 FR_TYPES = {"PRESDOCU": "presidential documents", "RULE": "final rules", "PRORULE": "proposed rules", "NOTICE": "notices"}
@@ -365,7 +495,7 @@ def collect(signal, period, broad=()):
     """All evidence for one signal and period, in the order the config lists the sources, then the broad sources
     (the config's [[broad]] list; see broad_sources.py).
 
-    A week skips FRED, Epoch AI, LMArena and Wikipedia (monthly data only): their monthly and quarterly series, and Epoch's curation lag, would
+    A week skips FRED, Indeed Hiring Lab, Eurostat, ILOSTAT, Epoch AI, LMArena and Wikipedia (monthly data only): their monthly and quarterly series, and Epoch's curation lag, would
     repeat last month's observations as if they were new this week. They stay monthly-only.
     """
     weekly = is_week(period)
@@ -374,6 +504,12 @@ def collect(signal, period, broad=()):
         parts.append(safe("Federal Register", federal_register, signal["federal_register"], period))
     for series in [] if weekly else signal.get("fred", []):
         parts.append(safe("FRED", fred, series, period))
+    for series in [] if weekly else signal.get("indeed", []):
+        parts.append(safe("Indeed Hiring Lab", indeed, series, period))
+    for series in [] if weekly else signal.get("eurostat", []):
+        parts.append(safe("Eurostat", eurostat, series, period))
+    if signal.get("ilostat_youth") and not weekly:
+        parts.append(safe("ILOSTAT", ilostat_youth, signal["ilostat_youth"], period))
     if signal.get("epoch_models") and not weekly:
         parts.append(safe("Epoch AI", epoch_models, period))
     if signal.get("epoch_research_use") and not weekly:
