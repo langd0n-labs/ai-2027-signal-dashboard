@@ -1032,6 +1032,25 @@ class Share(unittest.TestCase):
         self.assertTrue(any("share" in p for p in problems(doc)))
 
 
+class SitePages(unittest.TestCase):
+    def test_every_page_has_the_same_header_and_footer(self):
+        """The pages copy one header and one footer; only the nav's aria-current may differ."""
+        import re
+        from pathlib import Path
+        site = Path(__file__).resolve().parents[1] / "site"
+        def block(html, tag):
+            m = re.search(rf'<{tag} class="site-{tag}">.*?</{tag}>', html, re.S)
+            self.assertIsNotNone(m, tag)
+            return m.group(0).replace(' aria-current="page"', "")
+        pages = sorted(site.glob("*.html"))
+        self.assertGreaterEqual(len(pages), 5)
+        first = pages[0].read_text()
+        for page in pages[1:]:
+            html = page.read_text()
+            for tag in ("header", "footer"):
+                self.assertEqual(block(html, tag), block(first, tag), f"{page.name} {tag} differs from {pages[0].name}")
+
+
 class Feed(unittest.TestCase):
     def test_brief_paragraph_and_build_feed_use_the_brief(self):
         import json, tempfile
