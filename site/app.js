@@ -145,6 +145,8 @@ function clockParts(sec) {
   const parts = [[Math.floor(sec / 60), "m"], [sec % 60, "s"]].filter(([n]) => n);
   return parts.length ? parts : [[0, "s"]];
 }
+// "6m 36s": the chart's labels.
+const clockText = (sec) => clockParts(sec).map(([n, u]) => `${n}${u}`).join(" ");
 // The big number: "6m 36s" with the units set smaller.
 function clockNum(sec) {
   const span = el("span", { class: "num" });
@@ -312,10 +314,171 @@ function renderCard(signal, entries, periods, pageModel) {
   return card;
 }
 
+// The clock against the scenario's pace. Matches pipeline/overall.py: the clock starts at CLOCK_START_SECONDS
+// before April 2025, and the pace is the overall margin (2 signals) times STEP_SECONDS (14) a month, which
+// reaches midnight at the end of 2027 (#74). test_pipeline.py checks these against overall.py.
+const CLOCK_START_SECONDS = 900;
+const CLOCK_START_PERIOD = "2025-04";
+const PACE_SECONDS_PER_MONTH = 28;
+const PACE_END_PERIOD = "2027-12";
+
+// Months from the start: 0 is the start of April 2025, k is the end of the k-th month.
+function monthIndex(p) {
+  const a = periodDate(CLOCK_START_PERIOD), b = periodDate(p);
+  return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() + 1;
+}
+function periodAt(k) {
+  let p = CLOCK_START_PERIOD;
+  for (let i = 1; i < k; i++) p = nextMonth(p);
+  return p;
+}
+const paceAt = (k) => Math.max(0, CLOCK_START_SECONDS - PACE_SECONDS_PER_MONTH * k);
+
+function paceChart(byPeriod, width) {
+  const last = monthIndex(PACE_END_PERIOD);
+  const clock = [{ k: 0, sec: CLOCK_START_SECONDS }];
+  for (const [p, o] of Object.entries(byPeriod ?? {}).sort()) {
+    if (!PERIOD_RE.test(p) || p < CLOCK_START_PERIOD) continue;
+    const k = monthIndex(p);
+    if (k > last) continue;
+    clock[k] = Number.isInteger(o?.seconds) ? { k, sec: o.seconds, status: knownStatus(o.status) } : null;
+  }
+  const now = clock.reduce((a, pt) => (pt && pt.k > a.k ? pt : a), clock[0]);
+
+  const W = Math.max(300, Math.round(width)), narrow = W < 560;
+  const H = narrow ? 210 : 240, L = narrow ? 58 : 66, R = narrow ? 12 : 24, T = 14, B = 30;
+  const x = (k) => L + (k * (W - L - R)) / last;
+  const y = (sec) => T + ((CLOCK_START_SECONDS - sec) * (H - T - B)) / CLOCK_START_SECONDS;
+  const chart = svg("svg", { class: "pace-svg", viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", tabindex: "0" });
+
+  for (const sec of [900, 600, 300, 0]) {
+    chart.append(svg("line", { class: sec ? "pace-grid" : "pace-midnight", x1: L, x2: W - R, y1: y(sec), y2: y(sec) }));
+    const t = svg("text", { class: sec ? "pace-axis" : "pace-axis pace-axis-midnight", x: L - 8, y: y(sec) + 4, "text-anchor": "end" });
+    t.textContent = sec ? clockText(sec) : "Midnight";
+    chart.append(t);
+  }
+  const ticks = [[0, "Apr 2025", "start"], [monthIndex("2025-12"), "2026", "middle"], [monthIndex("2026-12"), "2027", "middle"], [last, "End of 2027", "end"]];
+  for (const [k, label, anchor] of ticks) {
+    chart.append(svg("line", { class: "pace-tick", x1: x(k), x2: x(k), y1: H - B, y2: H - B + 4 }));
+    const t = svg("text", { class: "pace-axis", x: x(k), y: H - 8, "text-anchor": anchor });
+    t.textContent = label;
+    chart.append(t);
+  }
+
+  let pace = "";
+  for (let k = 0; k <= last; k++) pace += `${k ? "L" : "M"}${x(k).toFixed(1)} ${y(paceAt(k)).toFixed(1)} `;
+  chart.append(svg("path", { class: "pace-line-pace", d: pace }));
+  let d = "";
+  clock.forEach((pt, k) => { if (pt) d += `${clock[k - 1] ? "L" : "M"}${x(k).toFixed(1)} ${y(pt.sec).toFixed(1)} `; });
+  chart.append(svg("path", { class: "pace-line-clock", d }));
+  chart.append(svg("circle", { class: "pace-now", cx: x(now.k), cy: y(now.sec), r: 5 }));
+
+  // Direct labels at the newest reading: the line nearer 15 minutes is labelled above, the other below.
+  if (now.k > 0) {
+    const clockHigher = now.sec >= paceAt(now.k);
+    const month = periodDate(periodAt(now.k)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    const right = x(now.k) < W - R - 150;  // near the right edge, the clock's label goes on the left
+    const nowLabel = svg("text", { class: "pace-label", x: x(now.k) + (right ? 9 : -9), y: y(now.sec) + (clockHigher ? -8 : 16), "text-anchor": right ? "start" : "end" });
+    nowLabel.textContent = `${month}: ${clockText(now.sec)}`;
+    // The pace line falls to the right, so its label sits on the left, clear of the line.
+    chart.append(svg("circle", { class: "pace-now-pace", cx: x(now.k), cy: y(paceAt(now.k)), r: 4 }));
+    const paceLabel = svg("text", { class: "pace-label pace-label-pace", x: x(now.k) - 9, y: y(paceAt(now.k)) + (clockHigher ? 18 : -10), "text-anchor": "end" });
+    paceLabel.textContent = `Pace: ${clockText(paceAt(now.k))}`;
+    chart.append(nowLabel, paceLabel);
+  }
+
+  // Hover and arrow keys: a guide line and a note for the nearest month.
+  const guide = svg("line", { class: "pace-guide", y1: T, y2: H - B, visibility: "hidden" });
+  const dot = svg("circle", { class: "pace-hover", r: 4, visibility: "hidden" });
+  const dotPace = svg("circle", { class: "pace-hover pace-hover-pace", r: 4, visibility: "hidden" });
+  chart.append(guide, dot, dotPace);
+  const tip = el("div", { class: "pace-tip", hidden: "", "aria-hidden": "true" });
+  // The tooltip is visual; screen readers get the same month as one sentence here.
+  const live = el("p", { class: "visually-hidden", "aria-live": "polite" });
+  const show = (k) => {
+    k = Math.max(0, Math.min(last, k));
+    const pt = clock[k];
+    const when = k === 0 ? "Start, April 2025" : formatPeriod(periodAt(k));
+    const lines = [el("strong", { text: when })];
+    if (pt) lines.push(el("span", { text: `Clock: ${clockText(pt.sec)} to midnight` }));
+    else if (k > now.k) lines.push(el("span", { class: "pace-tip-muted", text: "No reading yet" }));
+    else lines.push(el("span", { class: "pace-tip-muted", text: "No overall reading" }));
+    lines.push(el("span", { text: `Pace: ${clockText(paceAt(k))}` }));
+    if (pt?.status) {
+      const sl = statusLine(pt.status, `Overall: ${STATUS[pt.status].label}`);
+      sl.dataset.status = pt.status;
+      lines.push(sl);
+    }
+    tip.replaceChildren(...lines);
+    live.textContent = `${when}. ${pt ? `Clock: ${moveText(pt.sec)} to midnight.` : k > now.k ? "No reading yet." : "No overall reading."} Pace: ${moveText(paceAt(k))} to midnight.${pt?.status ? ` Overall: ${STATUS[pt.status].label}.` : ""}`;
+    for (const [node, sec] of [[dot, pt?.sec], [dotPace, paceAt(k)]]) {
+      node.setAttribute("visibility", sec == null ? "hidden" : "visible");
+      if (sec != null) { node.setAttribute("cx", x(k)); node.setAttribute("cy", y(sec)); }
+    }
+    guide.setAttribute("x1", x(k)); guide.setAttribute("x2", x(k)); guide.setAttribute("visibility", "visible");
+    tip.hidden = false;
+    // Keep the whole tooltip inside the plot: clamp its centre by half its width.
+    const half = Math.min(tip.offsetWidth / 2, W / 2);
+    tip.style.left = `${Math.min(Math.max(x(k), half), W - half)}px`;
+    chart.dataset.k = k;
+  };
+  chart.showMonth = show;
+  const hide = () => { tip.hidden = true; for (const n of [guide, dot, dotPace]) n.setAttribute("visibility", "hidden"); delete chart.dataset.k; };
+  chart.addEventListener("pointermove", (ev) => {
+    const r = chart.getBoundingClientRect();
+    show(Math.round((((ev.clientX - r.left) * W) / r.width - L) * last / (W - L - R)));
+  });
+  chart.addEventListener("pointerleave", () => { if (document.activeElement !== chart) hide(); });
+  chart.addEventListener("focus", () => show(now.k));
+  chart.addEventListener("blur", hide);
+  chart.addEventListener("keydown", (ev) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[ev.key];
+    if (step === undefined) return;
+    ev.preventDefault();
+    show(Number.isFinite(step) ? Number(chart.dataset.k ?? now.k) + step : step < 0 ? 0 : last);
+  });
+
+  const gap = clockText(Math.abs(now.sec - paceAt(now.k)));
+  const ahead = now.sec > paceAt(now.k) ? `${gap} further from midnight than the pace` : now.sec < paceAt(now.k) ? `${gap} closer to midnight than the pace` : "on the pace";
+  chart.setAttribute("aria-label", `The clock against the AI 2027 pace. ${now.k ? `After ${formatPeriod(periodAt(now.k))} the clock reads ${moveText(now.sec)} to midnight, ${ahead}.` : ""} The pace reaches midnight at the end of 2027. Use the arrow keys to read each month.`);
+
+  const swatch = (cls) => {
+    const s = svg("svg", { class: "pace-swatch", viewBox: "0 0 28 6", width: 28, height: 6 });
+    s.append(svg("path", { class: cls, d: "M2 3 L26 3" }));
+    return s;
+  };
+  const legend = el("div", { class: "pace-legend", "aria-hidden": "true" },
+    el("span", {}, swatch("pace-line-clock"), "The clock"),
+    el("span", {}, swatch("pace-line-pace"), "AI 2027 pace (our calibration)"));
+  return [legend, el("div", { class: "pace-plot" }, chart, tip, live)];
+}
+
+function renderPace(byPeriod) {
+  const box = document.getElementById("pace-chart");
+  if (!box) return;
+  if (!byPeriod || !Object.keys(byPeriod).length) { box.closest(".pace").hidden = true; return; }
+  let width = 0;
+  const draw = () => {
+    const w = box.clientWidth;
+    if (!w || Math.abs(w - width) < 2) return;
+    width = w;
+    // A redraw replaces the chart; keep keyboard focus and the month being read.
+    const old = box.querySelector(".pace-svg");
+    const focused = old && document.activeElement === old;
+    const k = old?.dataset.k;
+    box.replaceChildren(...paceChart(byPeriod, w));
+    const chart = box.querySelector(".pace-svg");
+    if (focused) { chart.focus(); if (k !== undefined) chart.showMonth(Number(k)); }
+  };
+  draw();
+  if ("ResizeObserver" in window) new ResizeObserver(draw).observe(box);
+}
+
 function renderDashboard(data) {
   document.getElementById("sample-banner").hidden = !data.sample;
 
   renderOverall(data.overall ?? null, data.share);
+  renderPace(data.overall_by_period);
 
   const entries = (Array.isArray(data.entries) ? data.entries : []).filter((e) => PERIOD_RE.test(e?.period));
   // Every calendar month from the first reading to the newest, so a month with no readings at all
