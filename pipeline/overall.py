@@ -16,6 +16,7 @@ MARGIN = 2
 # superintelligence point. 900 / (32 * 2) = 14.06, rounded to 14. The clock keeps running after 2027.
 START_SECONDS = 15 * 60
 STEP_SECONDS = 14
+START_PERIOD = "2025-04"  # the first month; the clock reads START_SECONDS before it
 
 
 def overall_for(statuses):
@@ -54,6 +55,24 @@ def overall_by_period(entries, signal_ids):
         out[p] = {**overall_for(statuses), "seconds": after, "change_seconds": after - seconds}
         seconds = after
     return out
+
+
+def pace_seconds(period):
+    """Where the scenario's pace (a net MARGIN signals accelerating every month) puts the clock after `period`:
+    the dotted hand on the site. "2026-11" -> 340."""
+    y, m = map(int, period.split("-"))
+    sy, sm = map(int, START_PERIOD.split("-"))
+    months = (y - sy) * 12 + m - sm + 1
+    return max(0, START_SECONDS - MARGIN * STEP_SECONDS * months)
+
+
+def move_text(change_seconds):
+    """A month's move in words: -14 -> "14 seconds closer this month", 0 -> "No move this month"."""
+    if not change_seconds:
+        return "No move this month"
+    m, s = divmod(abs(change_seconds), 60)
+    words = " ".join(w for w in (m and f"{m} minute{'s' if m > 1 else ''}", s and f"{s} second{'s' if s > 1 else ''}") if w)
+    return f"{words} {'closer' if change_seconds < 0 else 'further'} this month"
 
 
 def clock_text(seconds):

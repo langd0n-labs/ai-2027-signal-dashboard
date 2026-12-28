@@ -340,7 +340,7 @@ def good_doc():
     o = {**overall_for(["unclear"]), "seconds": 900, "change_seconds": 0}
     return {"schema": 1, "sample": False, "period": "month", "signals": [{"id": "policy", "name": "Policy"}],
             "overall": {"period": "2026-04", **o}, "overall_by_period": {"2026-04": o},
-            "share": "AI Singularity Signals · Apr 2026\n🕛 15m to midnight\n⬜● Overall: unclear\n⬜● Policy\nhttps://ai-signals.langd0n.com/", "entries": [{
+            "share": "AI Singularity Signals · Apr 2026\n15m to midnight\nhttps://ai-signals.langd0n.com/", "entries": [{
         "signal": "policy", "period": "2026-04", "status": "unclear", "justification": "Mixed.", "confidence": 2,
         "sources": [{"title": "t", "url": "https://www.federalregister.gov/d/1"}], "provider": "anthropic",
         "model": "m", "run": "backfill", "classified_at": "2026-10-09T00:00:00Z"}]}
@@ -425,7 +425,8 @@ class Overall(unittest.TestCase):
         const = lambda name: re.search(rf"const {name} = (\S+);", js).group(1).strip('"')
         self.assertEqual(int(const("CLOCK_START_SECONDS")), START_SECONDS)
         self.assertEqual(int(const("PACE_SECONDS_PER_MONTH")), MARGIN * STEP_SECONDS)
-        self.assertEqual(const("CLOCK_START_PERIOD"), "2025-04")
+        from overall import START_PERIOD
+        self.assertEqual(const("CLOCK_START_PERIOD"), START_PERIOD)
 
     def test_clock_stops_at_midnight(self):
         from overall import START_SECONDS, STEP_SECONDS, overall_by_period
@@ -436,11 +437,10 @@ class Overall(unittest.TestCase):
         self.assertEqual(history[max(history)]["seconds"], 0)
         self.assertEqual(history[max(history)]["change_seconds"], 0)
 
-    def test_check_data_reports_a_share_that_cannot_be_built(self):
+    def test_share_does_not_need_signal_names(self):
         doc = good_doc()
         del doc["signals"][0]["name"]
-        doc["share"] = None
-        self.assertIn("share cannot be built", " ".join(problems(doc)))
+        self.assertNotIn("share", " ".join(problems(doc)))
 
     def test_check_data_catches_stale_overall(self):
         doc = good_doc()
@@ -1011,9 +1011,16 @@ class Share(unittest.TestCase):
         entries = [{"signal": "policy", "period": "2026-11", "status": "accelerating"},
                    {"signal": "labor", "period": "2026-11", "status": "no_change"},
                    {"signal": "economy", "period": "2026-10", "status": "slowing"}]
-        text = share_text(entries, signals, {"period": "2026-11", "status": "unclear", "justification": "x", "seconds": 630})
-        self.assertEqual(text, "AI Singularity Signals · Nov 2026\n🕛 10m 30s to midnight\n⬜● Overall: unclear\n🟥▲ Policy\n⬜= Labor market\n⬜– Economy\nhttps://ai-signals.langd0n.com/")
-        self.assertIsNone(share_text(entries, signals, None))
+        text = share_text({"period": "2026-11", "status": "unclear", "justification": "x", "seconds": 630})
+        self.assertEqual(text, "AI Singularity Signals · Nov 2026\n10m 30s to midnight\nhttps://ai-signals.langd0n.com/")
+        self.assertEqual(share_text({"period": "2026-11", "status": "unclear", "justification": "x"}).split("\n")[1], "Overall: unclear")
+        self.assertIsNone(share_text(None))
+
+    def test_pace_and_move(self):
+        from overall import move_text, pace_seconds
+        self.assertEqual([pace_seconds(p) for p in ("2025-04", "2026-11", "2027-11", "2027-12", "2030-01")], [872, 340, 4, 0, 0])
+        self.assertEqual([move_text(c) for c in (0, -14, 28, -70)],
+                         ["No move this month", "14 seconds closer this month", "28 seconds further this month", "1 minute 10 seconds closer this month"])
 
     def test_check_data_rejects_a_stale_share(self):
         import json
@@ -1039,6 +1046,8 @@ class Feed(unittest.TestCase):
         newest = max(p for p, o in doc["overall_by_period"].items() if o)
         self.assertIn(newest, items[0].find("link").text)
         self.assertIn("Overall:", items[0].find("description").text)
+        self.assertIn("to midnight", items[0].find("title").text)
+        self.assertIn("<li>", items[0].find("description").text)
         self.assertEqual((root / "feed.xml").read_text(), xml)
 
 RSS = """<?xml version="1.0"?><rss version="2.0"><channel>

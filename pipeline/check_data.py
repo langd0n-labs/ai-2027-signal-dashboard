@@ -70,7 +70,7 @@ def problems(doc):
     if doc.get("overall") != newest(expected):
         out.append("overall is not the newest month's overall")
     try:
-        share = share_text(entries, doc.get("signals", []), newest(expected))
+        share = share_text(newest(expected))
     except (KeyError, TypeError, ValueError) as e:
         out.append(f"share cannot be built: {type(e).__name__}: {e}")
     else:
