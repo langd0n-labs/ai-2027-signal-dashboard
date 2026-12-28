@@ -377,7 +377,8 @@ function paceChart(byPeriod, width) {
   if (now.k > 0) {
     const clockHigher = now.sec >= paceAt(now.k);
     const month = periodDate(periodAt(now.k)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-    const nowLabel = svg("text", { class: "pace-label", x: x(now.k) + 9, y: y(now.sec) + (clockHigher ? -8 : 16) });
+    const right = x(now.k) < W - R - 150;  // near the right edge, the clock's label goes on the left
+    const nowLabel = svg("text", { class: "pace-label", x: x(now.k) + (right ? 9 : -9), y: y(now.sec) + (clockHigher ? -8 : 16), "text-anchor": right ? "start" : "end" });
     nowLabel.textContent = `${month}: ${clockText(now.sec)}`;
     // The pace line falls to the right, so its label sits on the left, clear of the line.
     chart.append(svg("circle", { class: "pace-now-pace", cx: x(now.k), cy: y(paceAt(now.k)), r: 4 }));
@@ -391,7 +392,9 @@ function paceChart(byPeriod, width) {
   const dot = svg("circle", { class: "pace-hover", r: 4, visibility: "hidden" });
   const dotPace = svg("circle", { class: "pace-hover pace-hover-pace", r: 4, visibility: "hidden" });
   chart.append(guide, dot, dotPace);
-  const tip = el("div", { class: "pace-tip", hidden: "" });
+  const tip = el("div", { class: "pace-tip", hidden: "", "aria-hidden": "true" });
+  // The tooltip is visual; screen readers get the same month as one sentence here.
+  const live = el("p", { class: "visually-hidden", "aria-live": "polite" });
   const show = (k) => {
     k = Math.max(0, Math.min(last, k));
     const pt = clock[k];
@@ -407,15 +410,19 @@ function paceChart(byPeriod, width) {
       lines.push(sl);
     }
     tip.replaceChildren(...lines);
+    live.textContent = `${when}. ${pt ? `Clock: ${moveText(pt.sec)} to midnight.` : k > now.k ? "No reading yet." : "No overall reading."} Pace: ${moveText(paceAt(k))} to midnight.${pt?.status ? ` Overall: ${STATUS[pt.status].label}.` : ""}`;
     for (const [node, sec] of [[dot, pt?.sec], [dotPace, paceAt(k)]]) {
       node.setAttribute("visibility", sec == null ? "hidden" : "visible");
       if (sec != null) { node.setAttribute("cx", x(k)); node.setAttribute("cy", y(sec)); }
     }
     guide.setAttribute("x1", x(k)); guide.setAttribute("x2", x(k)); guide.setAttribute("visibility", "visible");
     tip.hidden = false;
-    tip.style.left = `${Math.min(Math.max(x(k) / W, 0.12), 0.88) * 100}%`;
+    // Keep the whole tooltip inside the plot: clamp its centre by half its width.
+    const half = Math.min(tip.offsetWidth / 2, W / 2);
+    tip.style.left = `${Math.min(Math.max(x(k), half), W - half)}px`;
     chart.dataset.k = k;
   };
+  chart.showMonth = show;
   const hide = () => { tip.hidden = true; for (const n of [guide, dot, dotPace]) n.setAttribute("visibility", "hidden"); delete chart.dataset.k; };
   chart.addEventListener("pointermove", (ev) => {
     const r = chart.getBoundingClientRect();
@@ -435,10 +442,15 @@ function paceChart(byPeriod, width) {
   const ahead = now.sec > paceAt(now.k) ? `${gap} further from midnight than the pace` : now.sec < paceAt(now.k) ? `${gap} closer to midnight than the pace` : "on the pace";
   chart.setAttribute("aria-label", `The clock against the AI 2027 pace. ${now.k ? `After ${formatPeriod(periodAt(now.k))} the clock reads ${moveText(now.sec)} to midnight, ${ahead}.` : ""} The pace reaches midnight at the end of 2027. Use the arrow keys to read each month.`);
 
+  const swatch = (cls) => {
+    const s = svg("svg", { class: "pace-swatch", viewBox: "0 0 28 6", width: 28, height: 6 });
+    s.append(svg("path", { class: cls, d: "M2 3 L26 3" }));
+    return s;
+  };
   const legend = el("div", { class: "pace-legend", "aria-hidden": "true" },
-    el("span", {}, el("span", { class: "pace-swatch" }), "The clock"),
-    el("span", {}, el("span", { class: "pace-swatch pace-swatch-pace" }), "AI 2027 pace (our calibration)"));
-  return [legend, el("div", { class: "pace-plot" }, chart, tip)];
+    el("span", {}, swatch("pace-line-clock"), "The clock"),
+    el("span", {}, swatch("pace-line-pace"), "AI 2027 pace (our calibration)"));
+  return [legend, el("div", { class: "pace-plot" }, chart, tip, live)];
 }
 
 function renderPace(byPeriod) {
@@ -450,7 +462,13 @@ function renderPace(byPeriod) {
     const w = box.clientWidth;
     if (!w || Math.abs(w - width) < 2) return;
     width = w;
+    // A redraw replaces the chart; keep keyboard focus and the month being read.
+    const old = box.querySelector(".pace-svg");
+    const focused = old && document.activeElement === old;
+    const k = old?.dataset.k;
     box.replaceChildren(...paceChart(byPeriod, w));
+    const chart = box.querySelector(".pace-svg");
+    if (focused) { chart.focus(); if (k !== undefined) chart.showMonth(Number(k)); }
   };
   draw();
   if ("ResizeObserver" in window) new ResizeObserver(draw).observe(box);
