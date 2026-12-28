@@ -190,8 +190,7 @@ function renderOverall(overall, share) {
       if (pace !== null) {
         const gap = seconds - pace;  // positive: further from midnight than the pace
         const lead = gap > 0 ? `${clockText(gap)} behind the ` : gap < 0 ? `${clockText(-gap)} ahead of the ` : "On the ";
-        body.append(el("p", { class: "pace-line" }, el("span", { class: "pace-key", "aria-hidden": "true" }),
-          lead, el("a", { href: "method.html#calibration", text: "AI 2027 pace" })));
+        body.append(el("p", { class: "pace-line" }, lead, el("a", { href: "method.html#calibration", text: "AI 2027 pace" })));
       }
     }
     body.append(statusLine(status));
