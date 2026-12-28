@@ -326,7 +326,6 @@ function renderCard(signal, entries, periods, pageModel) {
 const CLOCK_START_SECONDS = 900;
 const CLOCK_START_PERIOD = "2025-04";
 const PACE_SECONDS_PER_MONTH = 28;
-const PACE_END_PERIOD = "2027-12";
 
 // Months from the start: 0 is the start of April 2025, k is the end of the k-th month.
 function monthIndex(p) {

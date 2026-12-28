@@ -426,7 +426,6 @@ class Overall(unittest.TestCase):
         self.assertEqual(int(const("CLOCK_START_SECONDS")), START_SECONDS)
         self.assertEqual(int(const("PACE_SECONDS_PER_MONTH")), MARGIN * STEP_SECONDS)
         self.assertEqual(const("CLOCK_START_PERIOD"), "2025-04")
-        self.assertEqual(const("PACE_END_PERIOD"), "2027-12")
 
     def test_clock_stops_at_midnight(self):
         from overall import START_SECONDS, STEP_SECONDS, overall_by_period
