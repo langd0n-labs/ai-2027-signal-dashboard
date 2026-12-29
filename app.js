@@ -120,17 +120,10 @@ function statusLine(status, text = null) {
 
 // Share icon: copies `share` from signals.json, a plain-text summary built by the pipeline.
 // `fallback` is where the text appears for manual copying when the clipboard is unavailable.
-// On a phone it opens the share sheet, with the month's clock picture (`image`, a URL) when there is one.
-// The picture is fetched ahead of time: share() must run straight from the tap.
-function shareButton(text, fallback, image = null) {
+// On a phone it opens the share sheet with the text only. A shared file would arrive as a photo with a
+// caption, and apps such as Telegram build no link preview for a caption; the preview carries the clock picture.
+function shareButton(text, fallback) {
   const phone = matchMedia("(pointer: coarse)").matches;
-  let file = null;
-  if (image && phone && navigator.canShare) {
-    fetch(image).then((r) => (r.ok ? r.blob() : null)).then((blob) => {
-      const f = blob && new File([blob], image.split("/").pop(), { type: "image/png" });
-      if (f && navigator.canShare({ files: [f] })) file = f;
-    }).catch(() => {});
-  }
   const status = el("span", { class: "share-status", role: "status" });
   const icon = svg("svg", { viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" });
   for (const d of ["M12 3v12", "M7 8l5-5 5 5", "M5 12v8h14v-8"]) icon.append(svg("path", { d }));
@@ -138,7 +131,7 @@ function shareButton(text, fallback, image = null) {
   button.addEventListener("click", async () => {
     try {
       if (navigator.share && phone) {
-        await navigator.share(file ? { text, files: [file] } : { text });
+        await navigator.share({ text });
         return;
       }
       await navigator.clipboard.writeText(text);
@@ -213,7 +206,7 @@ function renderOverall(overall, share) {
     body.append(el("p", { class: "note", text: "The overall reading needs a reading from all five signals for the month." }));
   }
   box.append(el("figure", { class: "overall-clock" }, quarterClock(seconds, status, label, pace)), body);
-  if (status && typeof share === "string" && share) head.append(shareButton(share, body, month && seconds !== null ? `data/clock/clock-${overall.period}.png` : null));
+  if (status && typeof share === "string" && share) head.append(shareButton(share, body));
 }
 
 // The clock image (card.html): the dial, the time to midnight, the AI 2027 pace and the month, with no
