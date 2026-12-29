@@ -352,7 +352,7 @@ function renderCard(signal, entries, periods, pageModel) {
     for (const s of sources) {
       const title = String(s?.title ?? s?.url ?? "Source");
       const url = safeUrl(s?.url);
-      ul.append(el("li", {}, url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
+      ul.append(el("li", {}, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
     }
     card.append(el("details", { class: "sources" }, el("summary", { text: `Sources (${sources.length})` }), ul));
   }
@@ -436,7 +436,7 @@ function renderWeekly(data) {
         const links = (Array.isArray(d?.sources) ? d.sources : []).map((src) => {
           const url = safeUrl(src?.url);
           const title = String(src?.title ?? src?.url ?? "Source");
-          return url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title });
+          return url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: title }) : el("span", { text: title });
         });
         const cite = el("span", { class: "cite" }, " Sources: ");
         links.forEach((a, i) => cite.append(...(i ? ["; ", a] : [a])));
