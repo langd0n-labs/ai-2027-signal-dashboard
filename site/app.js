@@ -174,7 +174,7 @@ function renderOverall(overall, share) {
   const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
   // Where the AI 2027 pace would put the clock after the same month: the dotted hand.
   const pace = seconds !== null && month && overall.period >= CLOCK_START_PERIOD ? paceAt(monthIndex(overall.period)) : null;
-  const head = el("div", { class: "overall-head" }, el("h2", { text: month ? `Overall · ${month}` : "Overall" }));
+  const head = el("div", { class: "overall-head" }, el("h2", {}, ...(month ? [el("span", { text: periodDate(overall.period).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) }), " · ", el("span", { class: "cadence", text: "updated monthly" })] : ["Overall"])));
   const body = el("div", { class: "overall-text" }, head);
   delete box.dataset.status;
   let label = "Overall: no reading.";
