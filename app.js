@@ -53,6 +53,16 @@ function formatPeriod(p, month = "long") {
   return d.toLocaleDateString("en-US", { month, year: month === "long" ? "numeric" : "2-digit", timeZone: "UTC" });
 }
 
+// Hover text for "updated monthly". The monthly run is on the 10th (update_signals.yml) and reads the month
+// before, so a month's reading arrives on the 10th of the month after next: November's on 10 January.
+function nextUpdateText(period) {
+  const d = periodDate(period);
+  if (!d) return "Updated once a month";
+  const due = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 10));
+  if (Date.now() >= due.getTime() + 86400000) return "Next update due soon";
+  return `Next update around ${due.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
+}
+
 function formatDate(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return String(iso);
@@ -174,7 +184,7 @@ function renderOverall(overall, share) {
   const month = PERIOD_RE.test(overall?.period ?? "") ? formatPeriod(overall.period) : null;
   // Where the AI 2027 pace would put the clock after the same month: the dotted hand.
   const pace = seconds !== null && month && overall.period >= CLOCK_START_PERIOD ? paceAt(monthIndex(overall.period)) : null;
-  const head = el("div", { class: "overall-head" }, el("h2", {}, ...(month ? [el("span", { text: periodDate(overall.period).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) }), " · ", el("span", { class: "cadence", text: "updated monthly" })] : ["Overall"])));
+  const head = el("div", { class: "overall-head" }, el("h2", {}, ...(month ? [el("span", { text: periodDate(overall.period).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) }), " · ", el("span", { class: "cadence", title: nextUpdateText(overall.period), text: "updated monthly" })] : ["Overall"])));
   const body = el("div", { class: "overall-text" }, head);
   delete box.dataset.status;
   let label = "Overall: no reading.";
