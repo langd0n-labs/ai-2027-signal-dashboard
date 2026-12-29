@@ -1,0 +1,40 @@
+name: Suggest a source
+description: Know a source we should use? A link is enough.
+title: "Source: "
+labels: ["source-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. A link is all we need; the maintainers research the rest. If you want to do that research yourself, use the "Propose a data source" form instead.
+
+        **This issue is public.** Do not paste API keys, passwords or personal data.
+  - type: input
+    id: source-url
+    attributes:
+      label: Link
+      description: The data, a page about it, or an article that uses it.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: signals
+    attributes:
+      label: Which signal(s) would it inform?
+      multiple: true
+      options:
+        - Policy
+        - Labor market
+        - Technology
+        - Public opinion
+        - Economy
+        - Not sure
+    validations:
+      required: false
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it show?
+      description: Optional. A sentence is plenty.
+    validations:
+      required: false
