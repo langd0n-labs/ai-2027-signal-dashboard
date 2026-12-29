@@ -1,5 +1,5 @@
 name: Propose a data source
-description: Suggest a public data source for one of the dashboard's signals.
+description: The full form, for contributors who want to research a source themselves.
 title: "Source: "
 labels: ["source-proposal"]
 body:
