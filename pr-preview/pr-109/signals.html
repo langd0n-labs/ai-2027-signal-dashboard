@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How the signals were chosen · AI Singularity Signals</title>
+  <meta name="description" content="The five signals the dashboard tracks, what each status means, and the data sources behind them.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=38303b3da772">
+  <link rel="alternate" type="application/rss+xml" title="AI Singularity Signals" href="feed.xml">
+  <script src="app.js?v=38303b3da772" defer></script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f3e625b3-3c84-48ba-92da-6b219a6ae66b"></script>
+</head>
+<body data-page="signals">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">AI Singularity <span>Signals</span></a>
+      <div class="header-right">
+        <nav class="site-nav" aria-label="Site">
+        <a href="index.html">Dashboard</a>
+        <a href="about.html">About</a>
+        <a href="signals.html" aria-current="page">Signals</a>
+        <a href="method.html">Method</a>
+        </nav>
+        <ul class="site-actions" role="list" aria-label="Feed, suggestions and source">
+          <li><a href="feed.xml" title="RSS feed of the monthly readings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8"/><path d="M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.6" class="fill"/></svg><span class="action-label">RSS</span></a></li>
+          <li><a href="https://github.com/langd0n-labs/ai-2027-signal-dashboard/issues/new/choose" target="_blank" rel="noopener noreferrer" title="Suggest a source or signal"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/></svg><span class="action-label">Suggest</span></a></li>
+          <li><a href="https://github.com/langd0n-labs/ai-2027-signal-dashboard" target="_blank" rel="noopener noreferrer" title="Source code and data on GitHub"><!-- GitHub mark: Primer Octicons, MIT License, (c) GitHub, Inc. --><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" class="solid"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="action-label">GitHub</span></a></li>
+          <li><a class="attribution" href="https://langd0n.com/ai-attribution" target="_blank" rel="noopener noreferrer" title="AI-Attribution: AI-G" aria-label="AI attribution: AI-G (opens in a new tab)"><span>AI-G</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <article class="prose">
+      <h1>How the signals were chosen</h1>
+      <p>After reading AI 2027, ChatGPT was prompted to generate a set of “signals to watch” across policy, labor, technology, public opinion, and the economy. Langdon White directed the project and its design. The signals below are the result. Each has a plain statement of what counts as accelerating toward the scenario and what counts as slowing.</p>
+      <h2>The five signals</h2>
+      <dl id="definitions"><dt>Loading…</dt></dl>
+      <h2>Data sources</h2>
+      <p>Each month the pipeline collects evidence for each signal from public sources that can return data for a past date:</p>
+      <ul>
+        <li><a href="https://www.federalregister.gov/developers/documentation/api/v1" target="_blank" rel="noopener noreferrer">Federal Register API</a>: United States federal rules and notices that mention AI.</li>
+        <li><a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener noreferrer">FRED</a>, Federal Reserve Bank of St. Louis: unemployment, jobless claims, layoffs, productivity, wages, and labor share.</li>
+        <li><a href="https://github.com/hiring-lab/job_postings_tracker" target="_blank" rel="noopener noreferrer">Indeed Hiring Lab</a> job postings tracker (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>): job postings in the United States, in AI-exposed US occupations, and for software development in the UK and Germany. The dashboard averages the daily values by month.</li>
+        <li><a href="https://ec.europa.eu/eurostat/" target="_blank" rel="noopener noreferrer">Eurostat</a>: youth unemployment in the European Union.</li>
+        <li><a href="https://ilostat.ilo.org/" target="_blank" rel="noopener noreferrer">ILOSTAT</a>, International Labour Organization (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>): youth unemployment in Canada, Japan, South Korea and Australia. The dashboard rounds the values to one decimal place.</li>
+        <li><a href="https://info.arxiv.org/help/api/index.html" target="_blank" rel="noopener noreferrer">arXiv API</a>: monthly volume of AI research papers. Thank you to arXiv for use of its open access interoperability.</li>
+        <li><a href="https://hn.algolia.com/api" target="_blank" rel="noopener noreferrer">Hacker News Algolia API</a>: headlines of stories discussed by a technology audience. Used for headlines only, not as a measure of volume.</li>
+        <li><a href="https://epoch.ai/data/notable-ai-models" target="_blank" rel="noopener noreferrer">Epoch AI, Notable AI Models</a> (CC BY 4.0): releases of notable AI models and their training compute.</li>
+      </ul>
+      <p>Broad sources, which every signal sees (the model uses only the items that bear on each signal):</p>
+      <ul>
+        <li><a href="https://www.gov.uk/search/all" target="_blank" rel="noopener noreferrer">GOV.UK</a>: UK government publications that mention AI. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>.</li>
+        <li><a href="https://www.pewresearch.org/" target="_blank" rel="noopener noreferrer">Pew Research Center</a>: research on US public opinion.</li>
+        <li><a href="https://documents.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank Documents &amp; Reports</a>. The World Bank Group authorizes the use of this material subject to the terms and conditions on its website, <a href="https://www.worldbank.org/en/about/legal" target="_blank" rel="noopener noreferrer">Legal</a>.</li>
+        <li>From January 2027: speeches of the <a href="https://www.federalreserve.gov/" target="_blank" rel="noopener noreferrer">Federal Reserve</a> Board, press items of the <a href="https://www.ecb.europa.eu/" target="_blank" rel="noopener noreferrer">European Central Bank</a>, and the European Commission’s <a href="https://digital-strategy.ec.europa.eu/" target="_blank" rel="noopener noreferrer">digital strategy</a> news (CC BY 4.0). These keep only recent items, so they cannot inform earlier months (<a href="method.html#sources-over-time">why</a>).</li>
+      </ul>
+      <p>Know a source we should use, or a signal we should track? <a href="https://github.com/langd0n-labs/ai-2027-signal-dashboard/issues/new/choose" target="_blank" rel="noopener noreferrer">Suggest a source or signal</a>. The maintainers review every proposal.</p>
+      <p>Next: <a href="method.html">how the classification works</a>.</p>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/langd0n-labs/ai-2027-signal-dashboard/issues/new/choose" target="_blank" rel="noopener noreferrer">Suggest a source or signal</a> · <a href="feed.xml">RSS feed</a> of the monthly readings · <a href="https://github.com/langd0n-labs/ai-2027-signal-dashboard" target="_blank" rel="noopener noreferrer">Source code and data</a></p>
+      <p>AI-Attribution: AI-G (<a href="https://langd0n.com/ai-attribution" target="_blank" rel="noopener noreferrer">what this means</a>).</p>
+      <p>Tracks signals related to the <a href="https://ai-2027.com" target="_blank" rel="noopener noreferrer">AI 2027</a> scenario. Not affiliated with the AI Futures Project.</p>
+      <p>Visits are counted with <a href="https://umami.is" target="_blank" rel="noopener noreferrer">Umami</a>, without cookies.</p>
+      <p>By <a href="https://github.com/UgaTheDev" target="_blank" rel="noopener noreferrer">Kush Zingade</a> and <a href="https://langd0n.com/" target="_blank" rel="noopener noreferrer">Langdon White</a>. <a href="about.html#credits">Credits</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
