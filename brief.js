@@ -100,7 +100,7 @@ function sourceList(sources) {
   for (const s of sources) {
     const url = safeUrl(s?.url);
     const title = String(s?.title ?? s?.url ?? "Source");
-    ul.append(el("li", {}, url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
+    ul.append(el("li", {}, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: title }) : el("span", { text: title })));
   }
   return ul;
 }
@@ -111,7 +111,7 @@ function newsList(news) {
     const url = safeUrl(n?.url);
     const title = String(n?.title ?? "");
     ul.append(el("li", {},
-      url ? el("a", { href: url, rel: "noopener noreferrer", text: title }) : el("span", { text: title }),
+      url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: title }) : el("span", { text: title }),
       el("span", { class: "meta-line", text: ` ${n.points ?? 0} points · ${String(n.date ?? "")}` })));
   }
   return ul;

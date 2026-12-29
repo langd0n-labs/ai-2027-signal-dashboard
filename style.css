@@ -188,6 +188,15 @@ a:hover { color: var(--accent); }
 .legend-card .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
 .legend-card .dot.filled { background: var(--muted); }
 .legend-card .gap { width: 22px; height: 2px; background: linear-gradient(90deg, var(--muted) 30%, transparent 30% 70%, var(--muted) 70%); flex: none; }
+/* Links that open a new tab: a small arrow, and a note for screen readers. The header's icon links get the note only. */
+a[target="_blank"]::after { content: "\2197"; content: "\2197" / " (opens in a new tab)"; display: inline-block; margin-left: 0.15em; font-size: 0.8em; text-decoration: none; }
+.site-actions a[target="_blank"]::after { content: ""; content: "" / " (opens in a new tab)"; margin: 0; }
+/* The method page's contents list */
+.toc { margin: 16px 0 8px; padding: 12px 18px; border-left: 3px solid var(--rule); font-size: 0.95rem; }
+.toc .toc-title { margin: 0 0 4px; font: 600 0.78rem/1.3 var(--sans); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.toc ol { margin: 0; padding-left: 1.2em; }
+.toc ol ol { list-style: none; padding-left: 0.6em; }
+.toc li { margin: 2px 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .sources { font-size: 0.85rem; }
@@ -203,8 +212,9 @@ a:hover { color: var(--accent); }
 /* Weekly developments: a plain list, no dials, so it never reads as a monthly reading */
 .weekly { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .weekly-note { color: var(--muted); max-width: 46em; margin: 0 0 8px; }
-.weekly-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 32px; margin-top: 16px; }
-.weekly-item { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; margin-bottom: 20px; min-width: 0; }
+/* Columns, not a grid: five items of uneven height pack without an empty cell. */
+.weekly-list { columns: 3 300px; column-gap: 32px; margin-top: 16px; }
+.weekly-item { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; margin-bottom: 20px; break-inside: avoid; }
 .weekly-item h3 { font: 600 1.05rem/1.3 var(--serif); margin: 0 0 6px; }
 .weekly-item ul { margin: 0; padding-left: 18px; }
 .weekly-item li { margin-bottom: 6px; overflow-wrap: anywhere; }
